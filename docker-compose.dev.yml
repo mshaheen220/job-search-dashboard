@@ -1,0 +1,21 @@
+# Vite dev server with hot reload. Source is bind-mounted; node_modules stays
+# inside the container (an anonymous volume) so the macOS host's modules
+# never shadow the Linux ones. Pass -V (--renew-anon-volumes) after adding
+# dependencies, or the old node_modules volume is reused:
+#
+#   docker compose -f docker-compose.dev.yml up --build -V
+#
+# This uses the live database. For the local test database, run "npm run db:start" and add:
+#
+#   MODE=localdb docker compose -f docker-compose.dev.yml up --build -V
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    command: npm run dev -- --host --mode ${MODE:-development}
+    ports:
+      - "5190:5190"
+    volumes:
+      - .:/app
+      - /app/node_modules

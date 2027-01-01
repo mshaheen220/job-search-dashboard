@@ -1,0 +1,16 @@
+# Production-style: builds the static app and serves it with nginx. Uses the live database.
+#
+#   docker compose up --build        → http://localhost:8190
+#
+# Hot-reloading dev server:
+#
+#   docker compose -f docker-compose.dev.yml up --build -V   → http://localhost:5190
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: job-search-dashboard:latest
+    ports:
+      - "8190:80"
+    restart: unless-stopped

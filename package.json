@@ -1,6 +1,40 @@
 {
   "name": "job-search-dashboard",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "private": true,
-  "description": "Track job applications, companies, and interviews"
+  "type": "module",
+  "description": "Track job applications, companies, and interviews",
+  "scripts": {
+    "dev": "vite",
+    "dev:localdb": "vite --mode localdb",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "oxlint --deny-warnings",
+    "test": "TZ=America/New_York vitest run",
+    "test:e2e": "playwright test",
+    "db:start": "npx -y supabase@3.8.0 start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,mailpit,supavisor,postgres-meta",
+    "db:stop": "npx -y supabase@3.8.0 stop"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "chart.js": "^4.6.5",
+    "lucide-react": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^29.1.1",
+    "oxlint": "^1.100.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
 }

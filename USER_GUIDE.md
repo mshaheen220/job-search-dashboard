@@ -14,7 +14,7 @@ Your data is private to your account and follows you to any device you sign in o
 
 Changes save automatically. The header shows **Saving...** and then **Saved**. If a banner says your latest changes aren't saved, check your connection, click **Retry**, and keep the page open until the banner goes away.
 
-It's still worth clicking **💾 Back up** now and then to download your own copy. The button shows ⚠️ when your last backup is a day old or more.
+It's still worth clicking **Back up** now and then to download your own copy. The button turns red and shows a warning sign when your last backup is a day old or more.
 
 ## Applications
 
@@ -23,17 +23,17 @@ Click **Add application** and fill in at least the company and role. You can als
 - **Status** is Applied, In Progress, or Closed. Closing an application asks for a reason: Ghosted, Rejected, Declined Offer, or Withdrew.
 - **Progression** shows how far you got: Application, Recruiter Screen, Partial Loop, Full Loop, or Offer. Moving forward earns you some confetti.
 - **Find things** with search, the status, priority, fit level, and date filters, or by clicking a column heading to sort.
-- **⚙️ Columns** chooses which columns appear.
-- **📊 Export CSV** downloads a spreadsheet of all your applications, whatever filters are on. It covers the main fields only, so use a backup if you want everything.
+- **Columns** chooses which columns appear.
+- **Export CSV** downloads a spreadsheet of all your applications, whatever filters are on. To restore your data later, use a backup instead.
 
 The buttons on each row:
 
 | Button | What it does |
 |---|---|
-| 👁️ | View details |
-| ✏️ | Edit |
-| 🚫 | Close as rejected, dated today |
-| 🗑️ | Delete |
+| Eye | View details, and edit them in place |
+| Pencil | Edit |
+| Circle with a line | Close as rejected, dated today |
+| Trash can | Delete |
 
 A colored dot beside the date marks applications that are new (under 36 hours), or still open after one week or two weeks.
 
@@ -47,14 +47,14 @@ The **Interviews** page shows all rounds, split into Upcoming and Past, and can 
 
 Use this page to keep a list of places you'd like to work. Companies you've applied to appear automatically.
 
-- **➕** starts an application for that company.
-- **⛔** hides a company. Tick **Show hidden** to see it again, then **💡** to unhide it.
+- **Plus** starts an application for that company.
+- **Crossed-out eye** hides a company. Tick **Show hidden** to see it again, then click the **light bulb** to unhide it.
 - **Fit level** (Long Shot, Decent, Great) is your own judgment of how well the company suits you.
 - **Tick several companies** to change their category or hide them together.
 
 ## Categories
 
-Categories are colored labels for companies and applications. Click ⚙️ beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
+Categories are colored labels for companies and applications. Click the gear beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
 
 ## Dashboard
 
@@ -62,7 +62,7 @@ The dashboard summarizes your search: total applications, callback and interview
 
 ## Restoring a backup
 
-1. Click **📥 Import**.
+1. Click **Import**.
 2. Choose the backup file and check the preview.
 3. Pick how to import:
    - **Merge** adds new applications and skips duplicates with the same company, role, and date.
@@ -70,7 +70,7 @@ The dashboard summarizes your search: total applications, callback and interview
 
 ## Other controls
 
-- **☀️ / 🌙 / 🖥️** switches between the Day, Night, and System themes. System follows your device's setting.
+- **Sun, moon or monitor** switches between the Day, Night, and System themes. System follows your device's setting.
 - **Sign out** ends your session on this device. Do this on shared computers.
-- **⚡** shows performance details, which are mainly useful for troubleshooting.
+- **Lightning bolt** shows performance details, which are mainly useful for troubleshooting.
 - **"New updates available"** means a newer version is ready. Click refresh to load it.
