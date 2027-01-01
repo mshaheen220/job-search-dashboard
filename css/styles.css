@@ -1043,6 +1043,14 @@ body {
     }
 }
 
+/* Fixed width, so selecting a category doesn't shift the others. */
+.category-selector-mark {
+    display: inline-block;
+    width: 1em;
+    margin-right: 0.3rem;
+    text-align: center;
+}
+
 .category-selector-btn {
     padding: 0.25rem 0.75rem;
     border-radius: 12px;

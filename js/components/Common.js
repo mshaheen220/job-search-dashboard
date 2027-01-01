@@ -197,12 +197,15 @@ window.CategorySelector = ({
                             key={cat} 
                             onClick={() => onToggleCategory(cat)}
                             className="category-selector-btn"
+                            aria-pressed={isSelected}
                             style={{
-                                border: isSelected ? `2px solid ${color}` : undefined,
+                                borderColor: color,
+                                boxShadow: isSelected ? `inset 0 0 0 1px ${color}` : undefined,
                                 background: isSelected ? bgColor : undefined,
                                 color: isSelected ? color : undefined
                             }}
                         >
+                            <span className="category-selector-mark" aria-hidden="true" style={{ color }}>{isSelected ? '✓' : '●'}</span>
                             {cat}
                         </button>
                     );
