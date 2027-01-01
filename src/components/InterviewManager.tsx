@@ -7,11 +7,11 @@ import type { Interview, Interviewer } from '../types';
 import { Options, Tooltip } from './Common';
 
 const NEW_INTERVIEWER: Interviewer = { name: '', title: '', email: '', linkedin: '' };
-const newInterview = (): Interview => ({
+export const newInterview = (): Interview => ({
     id: newId(), type: INTERVIEW_TYPES[0], format: INTERVIEW_FORMATS.VIDEO_OTHER, sentiment: '', date: '', duration: 30, connectionDetails: '', interviewers: [], notes: '', round: 1,
 });
 
-const InterviewForm = ({ interview, isNew, onSave, onCancel }: { interview: Interview; isNew: boolean; onSave: (interview: Interview) => void; onCancel: () => void }) => {
+export const InterviewForm = ({ interview, isNew, onSave, onCancel }: { interview: Interview; isNew: boolean; onSave: (interview: Interview) => void; onCancel: () => void }) => {
     const [draft, setDraft] = useState(interview);
     const [person, setPerson] = useState(NEW_INTERVIEWER);
     const update = (changes: Partial<Interview>) => setDraft(prev => ({ ...prev, ...changes }));

@@ -211,7 +211,7 @@ body {
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 500;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
     font-family: 'DM Sans', sans-serif;
 }
 

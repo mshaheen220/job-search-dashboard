@@ -42,7 +42,7 @@ export class Account {
     }
 
     insertJobs = (jobs: Row[]) => this.insert('jobs', jobs.map((job, i) => (
-        { id: String(i + 1), company: 'Acme', role: `Role ${i + 1}`, status: 'Applied', priority: 'Tier 2', progression: 'Application', date_applied: daysFromNow(0), categories: [], fit_level: null, ...job })));
+        { id: String(i + 1), company: 'Acme', role: `Role ${i + 1}`, status: 'Applied', priority: 'Tier 2', progression: 'Application', date_applied: daysFromNow(0), categories: [], fit_level: null, next_follow_up: null, interviews: [], ...job })));
 }
 
 /** YYYY-MM-DD in the browser's time zone. */

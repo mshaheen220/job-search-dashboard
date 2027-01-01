@@ -1,6 +1,7 @@
 /** Changes to a user's data. Each function returns new data and leaves the original alone. */
 import type { AppData, BackupData, CompaniesByCategory, Company, CompanyDraft, Job, JobDraft } from '../types';
-import { DEFAULT_COMPANIES, JOB_STATUSES, NO_CATEGORY, PROGRESSIONS } from './constants';
+import { DEFAULT_COMPANIES, JOB_STATUSES, NO_CATEGORY, PROGRESSION_STAGES, PROGRESSIONS } from './constants';
+import { todayString } from './dates';
 import { MAX_COMPANIES, MAX_JOBS, validateCompany, validateJob, withUniqueIds } from './validation';
 
 /** Every company, grouped by category: added ones, defaults, and any that only appear on an application. */
@@ -42,13 +43,34 @@ function withCategories(data: AppData, categories: string[], newColors: Record<s
     };
 }
 
+/** Adds to the history when the status or stage changed, and retires a reminder that has been dealt with. */
+function recordChange(before: Job | undefined, job: Job): Job {
+    const { status, progression } = before ?? { status: JOB_STATUSES.APPLIED, progression: PROGRESSION_STAGES.APPLICATION };
+    const isClosed = job.status === JOB_STATUSES.CLOSED;
+    const isChanged = job.status !== status || job.progression !== progression;
+    const today = todayString();
+    return {
+        ...job,
+        nextFollowUp: isClosed || (isChanged && job.nextFollowUp <= today) ? '' : job.nextFollowUp,
+        statusHistory: isChanged
+            ? [...job.statusHistory, { date: (isClosed && job.followUp) || today, status: job.status, progression: job.progression }]
+            : job.statusHistory,
+    };
+}
+
 export function saveJob(data: AppData, draft: JobDraft): AppData {
-    const job = validateJob(draft);
-    const exists = data.jobs.some(j => j.id === job.id);
+    const validated = validateJob(draft);
+    const before = data.jobs.find(j => j.id === validated.id);
+    const exists = before !== undefined;
+    const job = recordChange(before, validated);
     if (!exists && data.jobs.length >= MAX_JOBS) throw new Error(`Invalid: the limit is ${MAX_JOBS} applications`);
     const jobs = exists ? data.jobs.map(j => (j.id === job.id ? job : j)) : [...data.jobs, job];
     return withCategories({ ...data, jobs }, job.categories, draft.newCategoryColors);
 }
+
+/** Puts back an earlier version of a job, including its history. */
+export const restoreJob = (data: AppData, job: Job): AppData =>
+    ({ ...data, jobs: data.jobs.map(j => (j.id === job.id ? job : j)) });
 
 export const deleteJob = (data: AppData, id: string): AppData => ({ ...data, jobs: data.jobs.filter(j => j.id !== id) });
 

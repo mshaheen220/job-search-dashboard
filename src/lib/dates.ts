@@ -13,10 +13,13 @@ export function parseDate(dateString: string | null | undefined): Date | null {
 /** YYYY-MM */
 export const monthKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 
-/** Today's date in the user's time zone, as YYYY-MM-DD. */
-export function todayString(): string {
-    const now = new Date();
-    return `${monthKey(now)}-${pad(now.getDate())}`;
+/** A date in the user's time zone, as YYYY-MM-DD. */
+export const toDateString = (date: Date) => `${monthKey(date)}-${pad(date.getDate())}`;
+export const todayString = () => toDateString(new Date());
+
+export function addDays(dateString: string, days: number): string {
+    const date = parseDate(dateString);
+    return date ? toDateString(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)) : '';
 }
 
 /** Whole days from one local midnight to another. Rounding absorbs daylight saving changes. */

@@ -1,12 +1,17 @@
 import { Pencil } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CLOSE_REASONS, JOB_STATUSES, PRIORITIES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { formatDate } from '../lib/dates';
+import { getSuggestions } from '../lib/suggestions';
 import type { Job } from '../types';
 import { ExternalLink, Field, Input, Linkify, Options, Select, Tooltip } from './Common';
+import { FollowUpField, SalaryField, SuggestInput } from './Fields';
 import { Modal } from './Modal';
 
 interface JobDetailsProps {
     job: Job;
+    /** Used to suggest values. */
+    jobs: Job[];
     onClose: () => void;
     /** Returns false if the job couldn't be saved. */
     onSave: (job: Job) => boolean;
@@ -15,7 +20,7 @@ interface JobDetailsProps {
 
 type TextField = { [K in keyof Job]: Job[K] extends string ? K : never }[keyof Job];
 
-export const JobDetails = ({ job, onClose, onSave, onViewInterviews }: JobDetailsProps) => {
+export const JobDetails = ({ job, jobs, onClose, onSave, onViewInterviews }: JobDetailsProps) => {
     /** The unsaved copy while editing. */
     const [draft, setDraft] = useState<Job | null>(null);
     const current = draft ?? job;
@@ -38,6 +43,12 @@ export const JobDetails = ({ job, onClose, onSave, onViewInterviews }: JobDetail
     const choice = (name: TextField, label: string, values: string[], emptyLabel?: string) => (draft
         ? <Select label={label} {...bind(name)}>{emptyLabel && <option value="">{emptyLabel}</option>}<Options values={values} /></Select>
         : text(name, label));
+    const suggest = (name: 'location' | 'contact', label: string) => (draft
+        ? <SuggestInput label={label} suggestions={getSuggestions(jobs, name)} {...bind(name)} />
+        : text(name, label));
+    const set = (name: TextField) => (value: string) => setDraft(prev => prev && { ...prev, [name]: value });
+    const history = [{ date: job.dateApplied, status: JOB_STATUSES.APPLIED, progression: '' }, ...job.statusHistory];
+    const isClosed = current.status === JOB_STATUSES.CLOSED;
     const link = (name: TextField, label: string) => (draft
         ? <Input label={label} type="url" {...bind(name)} />
         : <div className="form-group"><label>{label}</label>{job[name] ? <div className="view-field job-url-display"><ExternalLink href={job[name]}>{job[name]}</ExternalLink></div> : <div className="view-field">-</div>}</div>);
@@ -58,14 +69,27 @@ export const JobDetails = ({ job, onClose, onSave, onViewInterviews }: JobDetail
                     {job.interviews.length > 0 && (
                         <div className="form-group"><label>Interviews</label><div className="modal-interviews-summary"><span className="text-primary">{job.interviews.length} round{job.interviews.length !== 1 ? 's' : ''}</span><button onClick={() => onViewInterviews(job.company)} className="btn-link">View details →</button></div></div>
                     )}
-                    {((draft && current.status === JOB_STATUSES.CLOSED) || current.closeReason || current.followUp) && (
+                    {((draft && isClosed) || current.closeReason || current.followUp) && (
                         <div className="form-row">{choice('closeReason', 'Close reason', Object.values(CLOSE_REASONS), 'Select a reason...')}{text('followUp', 'Close date', 'date')}</div>
                     )}
-                    <div className="form-row">{text('salary', 'Salary')}{text('location', 'Location')}</div>
-                    {text('contact', 'Contact name')}
+                    <div className="form-row">{draft ? <SalaryField value={draft.salary} onChange={set('salary')} /> : text('salary', 'Salary')}{suggest('location', 'Location')}</div>
+                    <div className="form-row">
+                        {suggest('contact', 'Contact name')}
+                        {!isClosed && (draft ? <FollowUpField value={draft.nextFollowUp} onChange={set('nextFollowUp')} /> : job.nextFollowUp && text('nextFollowUp', 'Remind me on', 'date'))}
+                    </div>
                     {draft
                         ? <Field label="Notes">{id => <textarea id={id} ref={notesRef} className="notes-edit" {...bind('notes')} />}</Field>
                         : <div className="form-group"><label>Notes</label><div className="view-field notes-view">{job.notes ? <Linkify text={job.notes} /> : '-'}</div></div>}
+                    {!draft && history.length > 1 && (
+                        <div className="form-group">
+                            <label>History</label>
+                            <ol className="list-none rounded-lg border border-solid border-(--border-primary) px-4 py-2 text-sm" aria-label="History">
+                                {history.map((change, i) => (
+                                    <li key={i} className="flex py-1"><span className="w-28 shrink-0 text-(--text-secondary)">{formatDate(change.date)}</span><span>{change.status}{change.progression && ` · ${change.progression}`}</span></li>
+                                ))}
+                            </ol>
+                        </div>
+                    )}
                     {draft && <div className="modal-footer-custom"><button className="btn btn-secondary" onClick={() => setDraft(null)}>Cancel</button><button className="btn" onClick={save}>Save</button></div>}
                 </div>
             </div>
