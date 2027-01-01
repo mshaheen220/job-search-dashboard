@@ -23,59 +23,80 @@ This README covers setup, customization, and architecture.
 
 | Piece | Used for |
 |---|---|
-| React 18 (UMD build) | UI |
-| Babel Standalone | Compiles JSX in the browser |
-| Chart.js 4.4.1 | Charts |
-| Plain CSS with variables | Styling and themes |
+| React 19 and TypeScript | UI |
+| Vite | Dev server and build |
+| Tailwind CSS 4, plus `src/index.css` | Styling and themes |
+| Chart.js | Charts |
+| lucide-react | Icons |
 | Supabase (Postgres and Auth) | Login and data storage |
-
-Libraries load from CDNs. There is no build step and nothing to install; `package.json` only holds the version number.
+| Vitest and Playwright | Unit and browser tests |
 
 ## Running locally
 
+You need Docker, or Node 24 to run it directly.
+
+| | Docker | Node |
+|---|---|---|
+| **Dev server**, http://localhost:5190 | `docker compose -f docker-compose.dev.yml up --build -V` | `npm install`, then `npm run dev` |
+| **Production build** | `docker compose up --build`, http://localhost:8190 | `npm run build`, then `npm run preview`, http://localhost:5190 |
+
+**These use the live database**, so changes you make are real. To experiment safely, use the local test database.
+
+### Local test database
+
+With Docker running:
+
 ```bash
-git clone https://github.com/mshaheen220/job-search-dashboard.git
-cd job-search-dashboard
-python3 -m http.server 8000
+npm run db:start      # Starts Supabase locally and creates the tables. The first run downloads about 1 GB.
+npm run dev:localdb   # Dev server connected to it
+npm run db:stop
 ```
 
-Then visit http://localhost:8000. Any static file server works.
+It starts with no users. Create one with:
 
-Opening `index.html` directly from disk is not supported: Babel has to fetch the component files, and browsers generally block that for `file://` pages. An internet connection is needed for the CDN libraries and the database.
+```bash
+curl http://127.0.0.1:54321/auth/v1/signup \
+  -H "apikey: $(grep KEY .env.localdb | cut -d= -f2)" -H "Content-Type: application/json" \
+  -d '{"email":"me@example.com","password":"test-pass-123"}'
+```
 
-**Local copies use the live database.** Changes you make at `localhost` are real. To experiment safely, sign in with a separate test account or point the app at another Supabase project (see below).
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test              # Unit tests
+npm run test:e2e      # Browser tests. Needs Chrome and the local test database.
+```
+
+The browser tests build the app and run it the way GitHub Pages does. Each test signs up its own user in the local database, and none of them touch the live one.
 
 ## Project structure
 
 ```
-package.json            Version number, shown in the footer
-supabase/schema.sql     Database tables and access rules
-index.html              Loads libraries and scripts, in order
-css/styles.css          All styles and theme variables
-js/
-  constants.js          Config, statuses, stages, and other fixed lists
-  utils.js              Storage, validation, performance, and logging helpers
-  analytics.js          Metric calculations
-  db.js                 Supabase client, loading, and saving
-  app.js                Root (session handling) and App (state, import/export)
-  components/
-    Common.js           Badges, tooltip, category and fit level controls
-    Auth.js             Login screen and save status
-    Charts.js           Chart.js wrappers
-    Header.js           Navigation, theme toggle, performance panel
-    Dashboard.js        Dashboard view
-    Applications.js     Applications view
-    Companies.js        Companies view
-    Interviews.js       Interviews view
-    Modals.js           Add, edit, details, category, and import dialogs
-    Stats.js            Older stats view, not currently linked in the navigation
+index.html               Page that loads the app
+src/
+  main.tsx               Entry point
+  Root.tsx               Login session, and loading a user's data
+  App.tsx                The user's data, the current page, and the open window
+  types.ts
+  index.css              Tailwind, theme variables, and styles
+  components/            One file per page or window, plus shared controls in
+                         Common.tsx, Table.tsx and Modal.tsx
+  hooks/                 Theme, and checking for new versions
+  lib/
+    appData.ts           Every change to a user's data, as functions without side effects
+    db.ts                Loading and saving
+    validation.ts        Cleaning up records, and reading backups
+    analytics.ts         Dashboard numbers
+    constants.ts         Config, statuses, stages, and other fixed lists
+supabase/migrations/     Database tables and access rules
+tests/unit, tests/e2e
 ```
-
-Files share code through `window` globals, so **script order in `index.html` matters**. Add a new component file before `app.js`.
 
 ## Database
 
-Data is stored in Supabase, in three tables defined in `supabase/schema.sql`:
+Data is stored in Supabase, in three tables defined in `supabase/migrations`:
 
 | Table | Contents |
 |---|---|
@@ -83,51 +104,51 @@ Data is stored in Supabase, in three tables defined in `supabase/schema.sql`:
 | `companies` | Companies, keyed by name |
 | `user_settings` | One row per user: categories, colors, hidden companies, last backup |
 
-Every row belongs to a user, and row level security limits people to their own rows. The publishable key in `js/constants.js` is meant to be public. Never add a secret or `service_role` key to this repository.
+Every row belongs to a user, and row level security limits people to their own rows. The publishable key in `src/lib/supabase.ts` is meant to be public. Never add a secret or `service_role` key to this repository.
 
-**How saving works:** `App` keeps everything in React state. After a change, `createSync` in `js/db.js` compares the state with what was last stored and sends only the records that differ. The header shows the save status. Failed saves are retried, and a banner stays up until they succeed. If the same record is edited on two devices, the last save wins. An open page doesn't pick up changes from other devices until it is reloaded.
+**How saving works:** `App` keeps everything in React state. After a change, `Sync` in `src/lib/db.ts` compares the state with what was last stored and sends only the records that differ. The header shows the save status. Failed saves are retried, and a banner stays up until they succeed. If the same record is edited on two devices, the last save wins. An open page doesn't pick up changes from other devices until it is reloaded.
 
 **Still in the browser:** the theme and update-banner settings, plus the login session. Data from versions before 3.0 is also left in `localStorage`; the app offers to import it when an account is empty.
 
 ### Setting up a Supabase project
 
 1. Create a project with the Data API enabled.
-2. Run `supabase/schema.sql` in the SQL Editor. It is safe to run again.
+2. Run the files in `supabase/migrations`, in order, in the SQL Editor.
 3. Under Authentication, keep the Email provider on and turn off new user signups.
 4. Add people under Authentication > Users, with their email marked as confirmed.
-5. Set `APP_CONFIG.SUPABASE` in `js/constants.js`, or in `js/locals.js` for a local override.
+5. Set its URL and publishable key in `src/lib/supabase.ts`, or as `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` in a git-ignored `.env.local` for your copy only.
 
 Free projects pause after a week without activity (resume them from the Supabase dashboard) and have no automatic backups.
 
 ### Adding a field
 
-Add the column to `schema.sql` and to the live database, then map it in both directions in `js/db.js`.
-
-Applications and companies are also validated on load, save, and import by `SecurityUtil` in `js/utils.js`. A new field must be added to `validateJobData` or `validateCompanyData`, or it will be dropped.
+1. Add a new file to `supabase/migrations` that adds the column, and run it on the live database **before** deploying code that uses it. `npx supabase@3.8.0 db reset` applies it to the local one.
+2. Add the field to `src/types.ts`. The type checker then points out most of the other places.
+3. Map it in both directions in `src/lib/db.ts`, and read it in `src/lib/validation.ts`, or it will be dropped on load, save, and import.
 
 ## Customization
 
-Personal settings can live in two git-ignored files, separate from the source.
+Personal settings can live in two git-ignored files. They are picked up automatically if they exist, and only affect your own copy.
 
-**`js/locals.js`** overrides values from `js/constants.js`:
+**`src/locals.ts`** overrides values from `src/lib/constants.ts`:
 
-```javascript
-window.LOCAL_CONSTANTS = {
+```typescript
+export default {
     APP_CONFIG: {
         AUTHOR_NAME: 'Your Name',
         URLS: {
             GITHUB: '',   // an empty string hides the link
             PAYPAL: '',
-            PERSONAL: 'https://your-website.com'
-        }
+            PERSONAL: 'https://your-website.com',
+        },
     },
     INTERVIEW_FORMATS: {
-        VIDEO_SLACK: 'Slack Huddle'
-    }
+        VIDEO_SLACK: 'Slack Huddle',
+    },
 };
 ```
 
-**`css/locals.css`** overrides styles:
+**`src/locals.css`** overrides styles:
 
 ```css
 :root {
@@ -135,16 +156,15 @@ window.LOCAL_CONSTANTS = {
 }
 ```
 
-To turn them on, uncomment the matching lines in `index.html`. Don't commit that change: the files aren't in the repository, so the live site would request files that don't exist.
+Statuses, priorities, stages, and close reasons are saved by their label. Renaming one after you have data resets existing records that use the old label to a default value.
 
-Things to know:
-
-- Statuses, priorities, stages, and close reasons are saved by their label. Renaming one after you have data resets existing records that use the old label to a default value.
-- `ITEMS_PER_PAGE` and `BACKUP_INTERVAL_MS` exist in the config but currently have no effect.
+Versions before 3.1 used `js/locals.js` and `css/locals.css`. Those are no longer read, so move anything you want to keep into the new files.
 
 ## Deployment
 
-The live site is hosted on GitHub Pages. The version number lives in `package.json`; update it with each code change. It is shown in the footer and recorded in backup files.
+Every pull request runs the checks above. Merging to `main` runs them again and, only if they all pass, publishes the app to GitHub Pages (`.github/workflows/ci.yml`). In the repository's Settings > Pages, the source must be **GitHub Actions**.
+
+The version number lives in `package.json`; update it with each code change. It is shown in the footer and recorded in backup files.
 
 ## License
 

@@ -3,63 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Favicon: Target icon -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Job Search Dashboard</title>
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml;charset=UTF-8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><text x='50%' y='50%' dominant-baseline='central' text-anchor='middle' font-size='96'>🎯</text></svg>">
-
-    <!-- Security Headers (X-Frame-Options must be set via HTTP header, not meta tag) -->
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-
-    <!-- 1. React -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-
-    <!-- 2. React DOM -->
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-
-    <!-- 3. Chart.js (replaces Recharts) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-    <!-- Supabase (login and database) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
-
-    <!-- 4. Babel -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-    <!-- Google Fonts - Professional Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/styles.css">
-    <!-- Local overrides (uncomment to use) -->
-    <!-- <link rel="stylesheet" href="css/locals.css"> -->
 </head>
-
 <body>
     <div id="root"></div>
-    <!-- Application Scripts -->
-    <!-- Utilities & Constants -->
-    <!-- <script src="js/locals.js"></script> -->
-    <script src="js/constants.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/analytics.js"></script>
-    <script src="js/db.js"></script>
-
-    <!-- Components -->
-    <script type="text/babel" src="js/components/Common.js"></script>
-    <script type="text/babel" src="js/components/Auth.js"></script>
-    <script type="text/babel" src="js/components/Charts.js"></script>
-    <script type="text/babel" src="js/components/Modals.js"></script>
-    <script type="text/babel" src="js/components/Header.js"></script>
-    <script type="text/babel" src="js/components/Dashboard.js"></script>
-    <script type="text/babel" src="js/components/Applications.js"></script>
-    <script type="text/babel" src="js/components/Companies.js"></script>
-    <script type="text/babel" src="js/components/Stats.js"></script>
-    <script type="text/babel" src="js/components/Interviews.js"></script>
-
-    <!-- Main Application -->
-    <script type="text/babel" src="js/app.js"></script>
-
+    <script type="module" src="/src/main.tsx"></script>
 </body>
-
 </html>

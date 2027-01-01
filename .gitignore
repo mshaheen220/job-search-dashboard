@@ -1,8 +1,25 @@
 node_modules/
+dist/
+*.tsbuildinfo
 .DS_Store
 *.log
-.env
-.vscode/
 .idea/
-js/locals.js
-css/locals.css
+.vscode/*
+!.vscode/settings.json
+
+# Environment files, except the local test database's, which holds no secrets
+.env
+.env.*
+!.env.localdb
+
+# Test output and local database state
+test-results/
+playwright-report/
+supabase/.branches/
+supabase/.temp/
+
+# Personal overrides (see the README), including the names used before version 3.1
+src/locals.ts
+src/locals.css
+js/
+css/
