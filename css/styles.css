@@ -2011,12 +2011,14 @@ body {
     align-items: center;
 }
 
-.color-picker-btn {
+/* Scoped to .form-group to override its general input styles, whose padding hides the color. */
+.form-group .color-picker-btn {
     width: 40px;
     height: 40px;
     padding: 0;
     border: none;
     background: none;
+    cursor: pointer;
 }
 
 /* Applications Component Specifics */

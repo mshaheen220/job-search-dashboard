@@ -144,7 +144,7 @@ window.JobModal = ({ job, onSave, onClose, existingCategories, categoryColors, c
     const { useState, useMemo } = React;
     const [newCategoryColors, setNewCategoryColors] = useState({});
     const [formData, setFormData] = useState(() => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = window.todayString();
         const defaults = { company: "", role: "", url: "", status: "Applied", priority: "Tier 2", salary: "", location: "", contact: "", notes: "", followUp: "", dateApplied: today, closeReason: "", progression: "Application", resumeUrl: "", coverLetterUrl: "", fitLevel: null, categories: [], interviews: [] };
         const categories = job?.categories?.length ? job.categories : (companyCategories || []);
         return job ? { ...defaults, ...job, categories, status: job.status || "Applied", priority: job.priority || "Tier 2", progression: job.progression || "Application", dateApplied: job.dateApplied || today, fitLevel: job.fitLevel || null, interviews: job.interviews || [] } : defaults;

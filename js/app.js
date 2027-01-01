@@ -2,7 +2,7 @@ const { useState, useEffect, useRef } = React;
 
 window.addEventListener('error', (event) => { console.error('Global error:', event.error); });
 
-function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut }) {
+function App({ initialData, sync, email, theme, setTheme, version, onSignOut }) {
     const [view, setView] = useState("dashboard");
     const [jobs, setJobs] = useState(initialData.jobs);
     const [customCompanies, setCustomCompanies] = useState(initialData.customCompanies);
@@ -167,6 +167,13 @@ function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut 
                 }
                 return updated;
             });
+            // Companies and applications refer to categories by name, so they need the new one too.
+            const withNewName = (item) => item.categories?.includes(oldName)
+                ? { ...item, categories: [...new Set(item.categories.map(c => c === oldName ? newName : c))] }
+                : item;
+            setCustomCompanies(prev => Object.fromEntries(Object.entries(prev).map(([name, company]) => [name, withNewName(company)])));
+            setJobs(prev => prev.map(withNewName));
+            setDeletedCategories(prev => prev.filter(c => c !== newName));
             return;
         }
         if (updates.updateCategoryColor) {
@@ -319,8 +326,8 @@ function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut 
         } catch (error) { window.LoggerUtil.error('Error updating job', { error: error.message }); window.SecurityUtil.handleError(error, 'updating job'); } 
     };
     const deleteJob = (id) => { if (confirm("Are you sure you want to delete this job?")) { const startTime = performance.now(); setJobs(jobs.filter(j => j.id !== id)); window.PerformanceUtil.clearCache('sortedJobs', ...Object.keys(window.PerformanceUtil.cache).filter(k => k.startsWith('filteredJobs_'))); const duration = performance.now() - startTime; window.LoggerUtil.trackPerformance('deleteJob', duration, true); window.LoggerUtil.trackAction('job_deleted', 'job_management', { jobId: id }); } };
-    const exportToCSV = () => { const headers = ["Company", "Role", "Status", "Priority", "Date applied", "URL", "Salary", "Location", "Contact name", "Notes"]; const rows = jobs.map(j => [j.company, j.role, j.status, j.priority, new Date(j.dateApplied).toLocaleDateString(), j.url, j.salary || "", j.location || "", j.contact || "", j.notes || ""]); const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-search-${new Date().toISOString().split('T')[0]}.csv`; a.click(); };
-    const exportBackup = () => { try { const backupData = { jobs: jobs, customCompanies: customCompanies, blockedCompanies: blockedCompanies, categoryColors: categoryColors, customCategories: customCategories, deletedCategories: deletedCategories }; const backup = { version: window.APP_CONFIG.VERSION, exportDate: new Date().toISOString(), checksum: window.SecurityUtil.generateChecksum(backupData), data: backupData }; const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-tracker-backup-${new Date().toISOString().split('T')[0]}.json`; a.click(); window.URL.revokeObjectURL(url); const now = new Date(); setLastBackupTime(now); alert("Backup downloaded successfully!"); } catch (error) { window.SecurityUtil.handleError(error, 'exporting backup'); } };
+    const exportToCSV = () => { const headers = ["Company", "Role", "Status", "Priority", "Date applied", "URL", "Salary", "Location", "Contact name", "Notes"]; const rows = jobs.map(j => [j.company, j.role, j.status, j.priority, window.parseDate(j.dateApplied)?.toLocaleDateString() || "", j.url, j.salary || "", j.location || "", j.contact || "", j.notes || ""]); const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-search-${window.todayString()}.csv`; a.click(); };
+    const exportBackup = () => { try { const backupData = { jobs: jobs, customCompanies: customCompanies, blockedCompanies: blockedCompanies, categoryColors: categoryColors, customCategories: customCategories, deletedCategories: deletedCategories }; const backup = { version: window.APP_CONFIG.VERSION, exportDate: new Date().toISOString(), checksum: window.SecurityUtil.generateChecksum(backupData), data: backupData }; const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-tracker-backup-${window.todayString()}.json`; a.click(); window.URL.revokeObjectURL(url); const now = new Date(); setLastBackupTime(now); alert("Backup downloaded successfully!"); } catch (error) { window.SecurityUtil.handleError(error, 'exporting backup'); } };
     // Records need unique ids to be stored separately, which older or hand-edited backups don't guarantee.
     const withUniqueIds = (importedJobs, existingJobs = []) => {
         const used = new Set(existingJobs.map(j => String(j.id)));
@@ -475,7 +482,7 @@ function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut 
                     </div>
                 </div>
             )}
-            <window.Header view={view} setView={handleHeaderViewChange} onBackup={exportBackup} onImport={() => setShowImportModal(true)} lastBackupTime={lastBackupTime} theme={theme} toggleTheme={toggleTheme} sync={sync} email={email} onSignOut={onSignOut} />
+            <window.Header view={view} setView={handleHeaderViewChange} onBackup={exportBackup} onImport={() => setShowImportModal(true)} lastBackupTime={lastBackupTime} theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
             <main className="main">
                 {browserData && (
                     <div className="notice" role="status">
@@ -567,15 +574,22 @@ function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut 
 }
 
 function Root() {
-    const [theme, setTheme] = useState(() => localStorage.getItem(window.APP_CONFIG.STORAGE_KEYS.THEME) || 'light');
+    const [theme, setTheme] = useState(() => localStorage.getItem(window.APP_CONFIG.STORAGE_KEYS.THEME) || 'system');
     const [version, setVersion] = useState('');
     const [user, setUser] = useState(undefined); // undefined while checking, null when signed out
     const [session, setSession] = useState(null); // { userId, data, sync } once loaded
     const [loadError, setLoadError] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
-    useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.THEME, theme); }, [theme]);
-    const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+    // Layout effect: applies before the screen is drawn, so the wrong theme never flashes.
+    React.useLayoutEffect(() => {
+        localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.THEME, theme);
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => document.documentElement.setAttribute('data-theme', theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : theme);
+        apply();
+        systemDark.addEventListener('change', apply);
+        return () => systemDark.removeEventListener('change', apply);
+    }, [theme]);
 
     useEffect(() => {
         fetch('package.json', { cache: 'no-cache' }).then(r => r.json())
@@ -619,7 +633,7 @@ function Root() {
     if (user === null) return <window.LoginScreen version={version} />;
     if (loadError) return <window.AuthMessage title="Couldn't load your data" text="Your data hasn't been changed. Check your connection and try again." actionLabel="Try again" onAction={() => setAttempt(n => n + 1)} secondaryLabel="Sign out" onSecondary={signOut} />;
     if (!user || !session || session.userId !== user.id) return <window.AuthMessage text="Loading..." />;
-    return <App key={user.id} initialData={session.data} sync={session.sync} email={user.email} theme={theme} toggleTheme={toggleTheme} version={version} onSignOut={signOut} />;
+    return <App key={user.id} initialData={session.data} sync={session.sync} email={user.email} theme={theme} setTheme={setTheme} version={version} onSignOut={signOut} />;
 }
 
 ReactDOM.render(

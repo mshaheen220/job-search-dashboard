@@ -58,7 +58,7 @@ const baseAnalytics = {
         };
         waiting.forEach(job => {
             if (!job.dateApplied) return;
-            const appliedDate = new Date(job.dateApplied);
+            const appliedDate = window.parseDate(job.dateApplied);
             const daysWaiting = Math.floor((now - appliedDate) / window.APP_CONFIG.MS_PER_DAY);
             if (daysWaiting <= 7) waitingByDuration["0-7 days"]++;
             else if (daysWaiting <= 14) waitingByDuration["8-14 days"]++;

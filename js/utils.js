@@ -1,7 +1,15 @@
 window.parseDate = (dateString) => {
     if (!dateString) return null;
-    const date = new Date(dateString);
+    // A bare YYYY-MM-DD is read as midnight UTC, which is the previous day in the Americas. Read it as local.
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
+    const date = new Date(isDateOnly ? `${dateString}T00:00:00` : dateString);
     return isNaN(date.getTime()) ? null : date;
+};
+
+/** Today's date in the user's time zone, as YYYY-MM-DD. */
+window.todayString = () => {
+    const now = new Date();
+    return `${window.getMonthYear(now)}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
 window.getWeekNumber = (date) => {
@@ -247,14 +255,14 @@ window.SecurityUtil = {
         return allowedValues.includes(value) ? value : defaultValue;
     },
     validateDate(dateStr, required = true) {
-        if (!dateStr) return required ? new Date().toISOString().split('T')[0] : '';
+        if (!dateStr) return required ? window.todayString() : '';
         const date = new Date(dateStr);
-        if (isNaN(date.getTime())) return required ? new Date().toISOString().split('T')[0] : '';
+        if (isNaN(date.getTime())) return required ? window.todayString() : '';
         const minDate = new Date('2000-01-01');
         const maxDate = new Date('2100-01-01');
         if (date < minDate || date > maxDate) {
             console.warn('Date out of valid range:', dateStr);
-            return required ? new Date().toISOString().split('T')[0] : '';
+            return required ? window.todayString() : '';
         }
         return date.toISOString().split('T')[0];
     },

@@ -16,7 +16,7 @@ This README covers setup, customization, and architecture.
 - **Interviews:** upcoming and past rounds with interviewers, meeting links, notes, and sentiment
 - **Categories:** custom, color-coded, and shared by companies and applications
 - **Backup and import:** JSON backup, with merge or replace on import
-- **Light and dark themes**, and a responsive layout with a mobile menu
+- **Day, night, and system themes**, and a responsive layout with a mobile menu
 - **Update banner** when a newer version has been deployed
 
 ## Technology

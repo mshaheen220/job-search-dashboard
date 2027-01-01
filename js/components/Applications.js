@@ -40,7 +40,7 @@ window.JobsTable = ({ jobs, filters, setFilters, categoryColors, existingCategor
     const activeFiltersCount = [filters.search, filters.company, selectedStatuses.length > 0, selectedPriorities.length > 0, selectedFitLevels.length > 0, dateRangeFilter.start || dateRangeFilter.end].filter(Boolean).length;
     const clearFilters = () => { setFilters({ status: 'all', priority: 'all', company: '', search: '' }); setSelectedStatuses([]); setSelectedPriorities([]); setSelectedFitLevels([]); setDateRangeFilter({ start: '', end: '' }); };
     const handleQuickClose = (job) => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = window.todayString();
         if (!confirm(`Close "${job.role}" at ${job.company} as Rejected today?`)) return;
         onUpdateJob({ ...job, status: window.JOB_STATUSES.CLOSED, closeReason: window.CLOSE_REASONS.REJECTED, followUp: today });
     };
