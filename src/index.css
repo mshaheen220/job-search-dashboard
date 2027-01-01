@@ -1,6 +1,6 @@
 /* Tailwind's theme and utilities, without its reset: the styles below were written for browser defaults.
    They are outside any layer, so they win over a utility with the same name. */
-@layer theme, utilities;
+@layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -62,10 +62,13 @@
     --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.6);
 }
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+/* In a layer so that Tailwind's spacing utilities can override it. */
+@layer base {
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
 }
 ::selection {
   background-color: var(--highlight); /* The background color of the highlight */
@@ -888,13 +891,21 @@ body {
     text-decoration: underline;
 }
 
-@media (max-width: 768px) {
-    .header-content {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 1rem;
-    }
+/* Keep the header on one row: tighten it, then drop the title, then move everything into the menu. */
+@media (max-width: 1400px) {
+    .header-content { gap: 1rem; }
+    .logo { font-size: 1.25rem; white-space: nowrap; }
+    .nav { gap: 0.25rem; }
+    .nav-btn { padding: 0.5rem 0.75rem; }
+}
+
+@media (min-width: 1025px) and (max-width: 1250px) {
+    .logo span { display: none; }
+}
+
+@media (max-width: 1024px) {
+    .header { padding: 1rem; }
+    .logo { font-size: clamp(1rem, 5vw, 1.25rem); }
 
     .mobile-menu-btn {
         display: block;
@@ -938,7 +949,9 @@ body {
         justify-content: flex-start;
         padding-top: 0.5rem;
     }
+}
 
+@media (max-width: 768px) {
     .main { padding: 1rem; }
     .table-container { overflow-x: auto; }
     .table { min-width: 800px; }
@@ -2413,3 +2426,35 @@ body {
     color: var(--text-secondary);
     font-size: 0.9rem;
 }
+
+/* Icon colors */
+.lucide-sun, .lucide-zap { color: #f59e0b; }
+.lucide-moon { color: #8b5cf6; }
+.lucide-monitor, .lucide-eye, .lucide-file-up { color: #3b82f6; }
+.lucide-pencil { color: #d97706; }
+.lucide-trash-2, .lucide-ban, .lucide-eye-off { color: var(--danger); }
+.lucide-circle-plus, .lucide-sheet { color: var(--success); }
+
+.insights-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-top: 1.5rem;
+}
+
+.insights-panel h3 {
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+}
+
+.insight-item { display: flex; gap: 0.75rem; }
+.insight-item + .insight-item { margin-top: 1rem; }
+.insight-warning .insight-icon { color: var(--warning); }
+.insight-success .insight-icon { color: var(--success); }
+.insight-title { font-weight: 600; }
+.insight-description { color: var(--text-secondary); font-size: 0.9rem; }

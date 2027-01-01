@@ -85,7 +85,7 @@ const UpcomingInterviews = ({ jobs, onEditJob, onOpenInterview }: { jobs: Job[] 
                                     <td>{interview.type}</td>
                                     <td>
                                         {interview.connectionDetails.startsWith('http') && (
-                                            <a href={interview.connectionDetails} target="_blank" rel="noopener noreferrer" title="Join Meeting" aria-label="Join Meeting" style={{ textDecoration: 'none', fontSize: '1.2rem' }}><Video /></a>
+                                            <a href={interview.connectionDetails} target="_blank" rel="noopener noreferrer" title="Join Meeting" aria-label="Join Meeting" style={{ color: 'var(--accent-primary)', textDecoration: 'none', fontSize: '1.2rem' }}><Video /></a>
                                         )}
                                     </td>
                                 </tr>

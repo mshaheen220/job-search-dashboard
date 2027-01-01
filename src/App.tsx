@@ -172,9 +172,12 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
 
     return (
         <div className="app">
-            <UpdateBanner />
-            <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} lastBackupTime={data.lastBackupTime}
-                theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
+            {/* Sticky together, so the banner sits above the header instead of covering it. */}
+            <div className="sticky top-0 z-[100]">
+                <UpdateBanner />
+                <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} lastBackupTime={data.lastBackupTime}
+                    theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
+            </div>
             <main className="main">
                 {browserData && (
                     <div className="notice" role="status">
