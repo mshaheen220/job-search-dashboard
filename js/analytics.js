@@ -185,6 +185,28 @@ const baseAnalytics = {
         const average = totalMonths > 0 ? Math.round(totalApps / totalMonths) : 0;
         return { byMonth: months, average, total: totalApps };
     },
+    /** One entry per day for the last `days` days, ending today. Counts match the monthly figures. */
+    getDailyActivity: (jobs, days) => {
+        const today = window.parseDate(window.todayString());
+        const entries = Array.from({ length: days }, (_, i) => {
+            const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1 - i));
+            return { label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), applications: 0, followUps: 0, responded: 0 };
+        });
+        const entryFor = (dateString) => {
+            const date = window.parseDate(dateString);
+            // Rounding absorbs the 23 and 25 hour days at daylight saving changes.
+            return date ? entries[days - 1 - Math.round((today - date) / window.APP_CONFIG.MS_PER_DAY)] : undefined;
+        };
+        jobs.forEach(job => {
+            const applied = entryFor(job.dateApplied);
+            if (applied) applied.applications++;
+            const followedUp = entryFor(job.followUp);
+            if (!followedUp) return;
+            followedUp.followUps++;
+            if (job.progression && job.progression !== window.PROGRESSION_STAGES.APPLICATION) followedUp.responded++;
+        });
+        return entries;
+    },
     getResponseRateByMonth: (jobs) => {
         const monthMap = {};
         jobs.forEach(job => {
@@ -374,6 +396,7 @@ const cachedAnalytics = (() => {
                 return window.PerformanceUtil.measure('analytics:complete', () => original.getCompleteAnalytics(jobs));
             }, 30000);
         },
+        getDailyActivity: original.getDailyActivity,
         getApplicationsPerMonth: original.getApplicationsPerMonth,
         getMostResponsiveCompanies: original.getMostResponsiveCompanies,
         getProgressionBreakdownForResponded: original.getProgressionBreakdownForResponded

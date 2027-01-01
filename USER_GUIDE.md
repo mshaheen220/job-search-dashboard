@@ -58,7 +58,7 @@ Categories are colored labels for companies and applications. Click ⚙️ besid
 
 ## Dashboard
 
-The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. Insights point out things like applications that have been waiting 60 days or more.
+The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. The activity chart shows days for **Past 30 days** and months for the longer ranges. Insights point out things like applications that have been waiting 60 days or more.
 
 ## Restoring a backup
 

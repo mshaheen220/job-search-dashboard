@@ -122,7 +122,6 @@ window.AnalyticsDashboard = ({ jobs, onEditJob, onJumpToInterview, onViewJob }) 
         let startDate = null;
         let endDate = null;
         switch (range) {
-            case 'past30': startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); break;
             case 'past12months': startDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()); break;
             case 'thisYear': startDate = new Date(now.getFullYear(), 0, 1); break;
             case 'lastYear': startDate = new Date(now.getFullYear() - 1, 0, 1); endDate = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59); break;
@@ -188,7 +187,12 @@ window.AnalyticsDashboard = ({ jobs, onEditJob, onJumpToInterview, onViewJob }) 
         const resp = respByMonth[monthKey] || { followUps: 0, responded: 0 };
         return { label: app.label, applications: app.applications, followUps: resp.followUps, responded: resp.responded };
     });
-    const filteredChartData = filterDataByTimeRange(combinedChartData, timeRange);
+    const getPast30Days = () => {
+        const daily = window.analytics.getDailyActivity(jobs, 30);
+        return daily.some(day => day.applications || day.followUps) ? daily : [];
+    };
+    // Every other range is charted by month, which is too coarse for 30 days.
+    const filteredChartData = timeRange === 'past30' ? getPast30Days() : filterDataByTimeRange(combinedChartData, timeRange);
     return (
         <div className="analytics-dashboard">
             <window.KeyMetricsGrid metrics={overview} />
