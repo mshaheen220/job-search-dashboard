@@ -1,122 +1,135 @@
 # Job Search Dashboard
 
-A professional, interactive dashboard for tracking job applications, managing pipeline status, and analyzing job search metrics.
+A browser-based dashboard for tracking job applications, target companies, and interviews.
+
+- **Live app:** https://mshaheen220.github.io/job-search-dashboard/
+- **Using the app:** see the [User Guide](USER_GUIDE.md)
+
+This README covers setup, customization, and architecture.
 
 ## Features
 
-- **Real-time metrics**: Total applications, callback rate, interview rate, and active pipeline
-- **Visual analytics**: Multi-line charts for applications and response activity
-- **Pipeline funnel**: Track jobs through recruitment stages
-- **Company tracking**: Monitor applications by company with response rates
-- **Closure analysis**: Understand why applications are closed
-- **Interview tracking**: Manage interview rounds, interviewers, and notes
-- **Custom categories**: Organize companies with custom tags and colors
-- **Backup & Restore**: Export your data to JSON and restore backups
-- **Light/Dark theme**: Toggle between themes for comfortable viewing
-- **Responsive design**: Works on desktop and tablet devices
+- **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
+- **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, and CSV export
+- **Companies:** target company list with categories, fit levels, bulk actions, and hiding
+- **Interviews:** upcoming and past rounds with interviewers, meeting links, notes, and sentiment
+- **Categories:** custom, color-coded, and shared by companies and applications
+- **Backup and import:** JSON backup, with merge or replace on import
+- **Light and dark themes**, and a responsive layout with a mobile menu
+- **Update banner** when a newer version has been deployed
 
-## Technology Stack
+## Technology
 
-- **React 18** - UI framework
-- **Chart.js 4.4.1** - Data visualization
-- **Babel** - JSX compilation
-- **Responsive CSS** - Custom styling with CSS variables
+| Piece | Used for |
+|---|---|
+| React 18 (UMD build) | UI |
+| Babel Standalone | Compiles JSX in the browser |
+| Chart.js 4.4.1 | Charts |
+| Plain CSS with variables | Styling and themes |
+| `localStorage` | Data storage |
 
-## Getting Started
+Libraries load from CDNs. There is no build step, package manager, or back end.
 
-### Prerequisites
+## Running locally
 
-- Node.js (optional - runs entirely in the browser)
-- Modern web browser (Chrome, Firefox, Safari, Edge)
-
-### Installation
-
-1. Clone the repository:
 ```bash
-git clone https://github.com/jburgh/job-search-dashboard.git
+git clone https://github.com/mshaheen220/job-search-dashboard.git
 cd job-search-dashboard
-```
-
-2. Open in your browser:
-```bash
-open index.html
-# or simply double-click index.html in Finder
-```
-
-### Using with a local server (recommended)
-
-For the best experience, serve the app locally:
-
-```bash
-# Using Python 3
 python3 -m http.server 8000
-
-# Using Python 2
-python2 -m SimpleHTTPServer 8000
-
-# Using Node.js (if you have http-server installed)
-npx http-server
 ```
 
-Then visit `http://localhost:8000` in your browser.
+Then visit http://localhost:8000. Any static file server works.
+
+Opening `index.html` directly from disk is not supported: Babel has to fetch the component files, and browsers generally block that for `file://` pages. An internet connection is needed to load the CDN libraries.
+
+## Project structure
+
+```
+index.html              Loads libraries and scripts, in order
+css/styles.css          All styles and theme variables
+js/
+  constants.js          Config, statuses, stages, and other fixed lists
+  utils.js              Storage, validation, performance, and logging helpers
+  analytics.js          Metric calculations
+  app.js                Root component: state, persistence, import/export
+  components/
+    Common.js           Badges, tooltip, category and fit level controls
+    Charts.js           Chart.js wrappers
+    Header.js           Navigation, theme toggle, performance panel
+    Dashboard.js        Dashboard view
+    Applications.js     Applications view
+    Companies.js        Companies view
+    Interviews.js       Interviews view
+    Modals.js           Add, edit, details, category, and import dialogs
+    Stats.js            Older stats view, not currently linked in the navigation
+```
+
+Files share code through `window` globals, so **script order in `index.html` matters**. Add a new component file before `app.js`.
+
+## Data storage
+
+All data lives in the browser's `localStorage`, so it is tied to one browser on one device and to the site's address. Data entered at `localhost` is separate from data on the live site.
+
+| Key | Contents |
+|---|---|
+| `jobTrackerJobs` | Applications, with their interviews nested inside |
+| `jobTrackerCustomCompanies` | Companies, keyed by name |
+| `jobTrackerCustomCategories` | Added categories |
+| `jobTrackerDeletedCategories` | Removed categories |
+| `jobTrackerCategoryColors` | Category colors |
+| `jobTrackerBlockedCompanies` | Hidden companies |
+| `jobTrackerLastBackup` | Time of the last backup |
+| `jobTrackerTheme` | `light` or `dark` |
+| `jobTrackerLastModified` | Used by the update banner |
+
+Applications and companies are validated on load, save, and import by `SecurityUtil` in `js/utils.js`. A new field must be added to `validateJobData` or `validateCompanyData`, or it will be dropped.
 
 ## Customization
 
-You can customize the dashboard's configuration and styling without modifying the core files. This allows you to keep your personal settings (like your name, links, or preferred colors) separate from the source code.
+Personal settings can live in two git-ignored files, separate from the source.
 
-### Configuration Overrides (`js/locals.js`)
+**`js/locals.js`** overrides values from `js/constants.js`:
 
-1. Create a file named `js/locals.js` in the `js` directory.
-2. Uncomment the reference to `js/locals.js` in `index.html`.
-3. Define your overrides in `window.LOCAL_CONSTANTS`.
-
-Example `js/locals.js`:
 ```javascript
 window.LOCAL_CONSTANTS = {
     APP_CONFIG: {
         AUTHOR_NAME: 'Your Name',
         URLS: {
-            GITHUB: '',
+            GITHUB: '',   // an empty string hides the link
             PAYPAL: '',
             PERSONAL: 'https://your-website.com'
         }
+    },
+    INTERVIEW_FORMATS: {
+        VIDEO_SLACK: 'Slack Huddle'
     }
 };
 ```
 
-### Style Overrides (`css/locals.css`)
+**`css/locals.css`** overrides styles:
 
-1. Create a file named `css/locals.css` in the `css` directory.
-2. Uncomment the reference to `css/locals.css` in `index.html`.
-3. Add standard CSS to override variables or styles.
-
-Example `css/locals.css`:
 ```css
 :root {
-    /* Change primary accent color */
     --accent-primary: #8b5cf6;
 }
 ```
 
-### Version Control
+To turn them on, uncomment the matching lines in `index.html`. Don't commit that change: the files aren't in the repository, so the live site would request files that don't exist.
 
-The `.gitignore` file is pre-configured to ignore `js/locals.js` and `css/locals.css`. This ensures your personal information and preferences are not committed to the repository.
+Things to know:
 
-## Data Storage
+- Statuses, priorities, stages, and close reasons are saved by their label. Renaming one after you have data resets existing records that use the old label to a default value.
+- `ITEMS_PER_PAGE` and `BACKUP_INTERVAL_MS` exist in the config but currently have no effect.
 
-Job data is stored in your browser's localStorage. Your data persists across sessions but is only stored locally on this device.
+## Deployment
 
-## Browser Support
-
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
+The live site is hosted on GitHub Pages. The app's version number is `APP_CONFIG.VERSION` in `js/constants.js`; it is recorded in backup files.
 
 ## License
 
 Personal use only.
 
-## Author
+## Authors
 
 - Jill Shaheen
 - Michael Shaheen
