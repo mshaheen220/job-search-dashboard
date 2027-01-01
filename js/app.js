@@ -2,17 +2,14 @@ const { useState, useEffect, useRef } = React;
 
 window.addEventListener('error', (event) => { console.error('Global error:', event.error); });
 
-function App() {
-    const [theme, setTheme] = useState(() => { const saved = localStorage.getItem(window.APP_CONFIG.STORAGE_KEYS.THEME); return saved || 'light'; });
-    useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.THEME, theme); }, [theme]);
-    const toggleTheme = () => { setTheme(prev => prev === 'light' ? 'dark' : 'light'); };
+function App({ initialData, sync, email, theme, toggleTheme, version, onSignOut }) {
     const [view, setView] = useState("dashboard");
-    const [jobs, setJobs] = useState([]);
-    const [customCompanies, setCustomCompanies] = useState({});
-    const [customCategories, setCustomCategories] = useState({});
-    const [deletedCategories, setDeletedCategories] = useState([]);
-    const [blockedCompanies, setBlockedCompanies] = useState([]);
-    const [categoryColors, setCategoryColors] = useState({});
+    const [jobs, setJobs] = useState(initialData.jobs);
+    const [customCompanies, setCustomCompanies] = useState(initialData.customCompanies);
+    const [customCategories, setCustomCategories] = useState(initialData.customCategories);
+    const [deletedCategories, setDeletedCategories] = useState(initialData.deletedCategories);
+    const [blockedCompanies, setBlockedCompanies] = useState(initialData.blockedCompanies);
+    const [categoryColors, setCategoryColors] = useState(initialData.categoryColors);
     const [showModal, setShowModal] = useState(false);
     const [showCompanyModal, setShowCompanyModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
@@ -20,12 +17,21 @@ function App() {
     const [editingInterviewId, setEditingInterviewId] = useState(null);
     const [viewingJob, setViewingJob] = useState(null);
     const [highlightInterviewId, setHighlightInterviewId] = useState(null);
-    const [lastBackupTime, setLastBackupTime] = useState(null);
+    const [lastBackupTime, setLastBackupTime] = useState(initialData.lastBackupTime);
     const [filters, setFilters] = useState({ status: "all", priority: "all", company: "", search: "" });
     const [sortConfig, setSortConfig] = useState({ key: 'dateApplied', direction: 'desc' });
     const [showUpdateBanner, setShowUpdateBanner] = useState(false);
     const [currentLastModified, setCurrentLastModified] = useState(null);
     const [initialInterviewCompany, setInitialInterviewCompany] = useState('');
+    const [browserData, setBrowserData] = useState(() => initialData.jobs.length === 0 && Object.keys(initialData.customCompanies).length === 0 ? window.Db.readBrowserData() : null);
+    const isFirstRender = useRef(true);
+    const cachedForJobs = useRef(null);
+
+    // Cached sorting, filtering, and metrics are only valid for the jobs they were computed from.
+    if (cachedForJobs.current !== jobs) {
+        cachedForJobs.current = jobs;
+        window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_', 'overview_', 'timebased_', 'company_', 'complete_');
+    }
 
     useEffect(() => {
         document.title = `${window.APP_CONFIG.APP_NAME} - ${window.APP_CONFIG.AUTHOR_NAME}`;
@@ -47,64 +53,25 @@ function App() {
     }, []);
 
     useEffect(() => {
-        try {
-            const savedJobs = window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.JOBS, []);
-            if (Array.isArray(savedJobs) && savedJobs.length > 0) {
-                const validJobs = [];
-                for (let i = 0; i < savedJobs.length; i++) {
-                    try { validJobs.push(window.SecurityUtil.validateJobData(savedJobs[i])); } catch (validationError) { console.warn(`Skipping invalid job at index ${i}:`, validationError); }
-                }
-                setJobs(validJobs);
-            }
-            const savedCompanies = window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_COMPANIES, {});
-            if (savedCompanies && typeof savedCompanies === 'object') {
-                const validCompanies = {};
-                for (const [name, data] of Object.entries(savedCompanies)) {
-                    try { validCompanies[name] = window.SecurityUtil.validateCompanyData({ ...data, name }); } catch (err) { console.warn(`Skipping invalid company ${name}:`, err); }
-                }
-                setCustomCompanies(validCompanies);
-            }
-            setCustomCategories(window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_CATEGORIES, {}));
-            setDeletedCategories(window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.DELETED_CATEGORIES, []));
-            setBlockedCompanies(window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.BLOCKED_COMPANIES, []));
-            setCategoryColors(window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.CATEGORY_COLORS, {}));
-            const savedBackupTime = window.StorageUtil.get(window.APP_CONFIG.STORAGE_KEYS.LAST_BACKUP);
-            if (savedBackupTime) { const backupDate = new Date(savedBackupTime); if (!isNaN(backupDate.getTime())) setLastBackupTime(backupDate); }
-        } catch (error) { window.SecurityUtil.handleError(error, 'loading saved data'); }
-    }, []);
+        if (isFirstRender.current) { isFirstRender.current = false; return; }
+        sync.update({ jobs, customCompanies, customCategories, deletedCategories, categoryColors, blockedCompanies, lastBackupTime });
+    }, [jobs, customCompanies, customCategories, deletedCategories, categoryColors, blockedCompanies, lastBackupTime]);
 
-    const debouncedSaveJobs = useRef(window.PerformanceUtil.debounce(function (jobsData) {
-        try { const startTime = performance.now(); window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.JOBS, jobsData); const duration = performance.now() - startTime; window.LoggerUtil.trackPerformance('persistJobs', duration, true); } catch (error) { window.LoggerUtil.error('Error saving jobs', { error: error.message }); window.SecurityUtil.handleError(error, 'saving jobs'); }
-    }, 1000)).current;
-
-    const debouncedSaveCompanies = useRef(window.PerformanceUtil.debounce(function (companiesData) {
-        try { const startTime = performance.now(); window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_COMPANIES, companiesData); const duration = performance.now() - startTime; window.LoggerUtil.trackPerformance('persistCompanies', duration, true); } catch (error) { window.LoggerUtil.error('Error saving companies', { error: error.message }); window.SecurityUtil.handleError(error, 'saving companies'); }
-    }, 1000)).current;
-
-    useEffect(() => { if (jobs.length > 0) debouncedSaveJobs(jobs); }, [jobs]);
-    useEffect(() => { debouncedSaveCompanies(customCompanies); }, [customCompanies]);
-    useEffect(() => { const saveBlocked = window.PerformanceUtil.debounce(function () { window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.BLOCKED_COMPANIES, blockedCompanies); }, 500); saveBlocked(); }, [blockedCompanies]);
-    useEffect(() => { window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CATEGORY_COLORS, categoryColors); }, [categoryColors]);
-    useEffect(() => { window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_CATEGORIES, customCategories); }, [customCategories]);
-    useEffect(() => { window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.DELETED_CATEGORIES, deletedCategories); }, [deletedCategories]);
     useEffect(() => {
-        const flushOnUnload = () => {
-            try { 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.JOBS, jobs); 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_COMPANIES, customCompanies); 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.BLOCKED_COMPANIES, blockedCompanies); 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_CATEGORIES, customCategories); 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.DELETED_CATEGORIES, deletedCategories); 
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CATEGORY_COLORS, categoryColors); 
-            } catch (e) { console.warn('Failed to flush data on unload:', e); }
+        const saveNow = () => { if (sync.hasPending()) sync.flush(); };
+        const warnIfUnsaved = (event) => { if (sync.hasPending()) { sync.flush(); event.preventDefault(); event.returnValue = ''; } };
+        const saveWhenHidden = () => { if (document.visibilityState === 'hidden') saveNow(); };
+        window.addEventListener('beforeunload', warnIfUnsaved);
+        document.addEventListener('visibilitychange', saveWhenHidden);
+        return () => {
+            window.removeEventListener('beforeunload', warnIfUnsaved);
+            document.removeEventListener('visibilitychange', saveWhenHidden);
         };
-        window.addEventListener('beforeunload', flushOnUnload);
-        return () => window.removeEventListener('beforeunload', flushOnUnload);
-    }, [jobs, customCompanies, blockedCompanies, customCategories, deletedCategories, categoryColors]);
+    }, [sync]);
 
     const mergedCompanies = { ...window.DEFAULT_COMPANIES, ...customCategories };
     const allCompanies = {};
-    Object.keys(mergedCompanies).forEach(category => { if (!deletedCategories.includes(category)) allCompanies[category] = mergedCompanies[category]; });
+    Object.keys(mergedCompanies).forEach(category => { if (!deletedCategories.includes(category)) allCompanies[category] = [...mergedCompanies[category]]; });
     
     // Ensure custom companies are distributed to their categories
     Object.entries(customCompanies).forEach(([companyName, customData]) => {
@@ -353,7 +320,17 @@ function App() {
     };
     const deleteJob = (id) => { if (confirm("Are you sure you want to delete this job?")) { const startTime = performance.now(); setJobs(jobs.filter(j => j.id !== id)); window.PerformanceUtil.clearCache('sortedJobs', ...Object.keys(window.PerformanceUtil.cache).filter(k => k.startsWith('filteredJobs_'))); const duration = performance.now() - startTime; window.LoggerUtil.trackPerformance('deleteJob', duration, true); window.LoggerUtil.trackAction('job_deleted', 'job_management', { jobId: id }); } };
     const exportToCSV = () => { const headers = ["Company", "Role", "Status", "Priority", "Date applied", "URL", "Salary", "Location", "Contact name", "Notes"]; const rows = jobs.map(j => [j.company, j.role, j.status, j.priority, new Date(j.dateApplied).toLocaleDateString(), j.url, j.salary || "", j.location || "", j.contact || "", j.notes || ""]); const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-search-${new Date().toISOString().split('T')[0]}.csv`; a.click(); };
-    const exportBackup = () => { try { const backupData = { jobs: jobs, customCompanies: customCompanies, blockedCompanies: blockedCompanies, categoryColors: categoryColors, customCategories: customCategories, deletedCategories: deletedCategories }; const backup = { version: window.APP_CONFIG.VERSION, exportDate: new Date().toISOString(), checksum: window.SecurityUtil.generateChecksum(backupData), data: backupData }; const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-tracker-backup-${new Date().toISOString().split('T')[0]}.json`; a.click(); window.URL.revokeObjectURL(url); const now = new Date(); setLastBackupTime(now); window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.LAST_BACKUP, now.toISOString()); alert("Backup downloaded successfully!"); } catch (error) { window.SecurityUtil.handleError(error, 'exporting backup'); } };
+    const exportBackup = () => { try { const backupData = { jobs: jobs, customCompanies: customCompanies, blockedCompanies: blockedCompanies, categoryColors: categoryColors, customCategories: customCategories, deletedCategories: deletedCategories }; const backup = { version: window.APP_CONFIG.VERSION, exportDate: new Date().toISOString(), checksum: window.SecurityUtil.generateChecksum(backupData), data: backupData }; const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }); const url = window.URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `job-tracker-backup-${new Date().toISOString().split('T')[0]}.json`; a.click(); window.URL.revokeObjectURL(url); const now = new Date(); setLastBackupTime(now); alert("Backup downloaded successfully!"); } catch (error) { window.SecurityUtil.handleError(error, 'exporting backup'); } };
+    // Records need unique ids to be stored separately, which older or hand-edited backups don't guarantee.
+    const withUniqueIds = (importedJobs, existingJobs = []) => {
+        const used = new Set(existingJobs.map(j => String(j.id)));
+        return importedJobs.map(job => {
+            let id = String(job.id);
+            while (used.has(id)) id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+            used.add(id);
+            return { ...job, id };
+        });
+    };
     const importBackup = (fileContent, mode = 'replace') => {
         try {
             const backup = window.SecurityUtil.validateImportData(fileContent);
@@ -368,22 +345,19 @@ function App() {
                 const existingJobKeys = new Set(jobs.map(j => `${j.company.toLowerCase()}-${j.role.toLowerCase()}-${j.dateApplied}`));
                 const newJobs = validJobs.filter(job => { const key = `${job.company.toLowerCase()}-${job.role.toLowerCase()}-${job.dateApplied}`; return !existingJobKeys.has(key); });
                 if (jobs.length + newJobs.length > window.SecurityUtil.CONFIG.MAX_JOBS_COUNT) throw new Error(`Merge would exceed maximum jobs limit (${window.SecurityUtil.CONFIG.MAX_JOBS_COUNT}). Current: ${jobs.length}, New: ${newJobs.length}`);
-                const mergedJobs = [...jobs, ...newJobs];
+                const mergedJobs = [...jobs, ...withUniqueIds(newJobs, jobs)];
                 setJobs(mergedJobs);
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.JOBS, mergedJobs);
                 window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 if (importData.customCompanies && typeof importData.customCompanies === 'object') {
                     const mergedCompanies = { ...customCompanies };
                     for (const [name, data] of Object.entries(importData.customCompanies)) { try { mergedCompanies[name] = window.SecurityUtil.validateCompanyData({ ...data, name }); } catch (err) { console.warn(`Skipping invalid company ${name}:`, err); } }
                     setCustomCompanies(mergedCompanies);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_COMPANIES, mergedCompanies);
                     window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 }
                 if (importData.blockedCompanies && Array.isArray(importData.blockedCompanies)) {
                     const sanitizedBlocked = importData.blockedCompanies.filter(name => typeof name === 'string').map(name => window.SecurityUtil.sanitizeInput(name, 200));
                     const mergedBlocked = [...new Set([...blockedCompanies, ...sanitizedBlocked])];
                     setBlockedCompanies(mergedBlocked);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.BLOCKED_COMPANIES, mergedBlocked);
                     window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 }
                 if (importData.categoryColors && typeof importData.categoryColors === 'object') {
@@ -399,33 +373,27 @@ function App() {
                 alert(`Merge complete!\n\nAdded: ${newJobs.length} new jobs\nSkipped: ${skipped} duplicates\nTotal jobs: ${jobs.length + newJobs.length}`);
             } else {
                 if (validJobs.length > window.SecurityUtil.CONFIG.MAX_JOBS_COUNT) throw new Error(`Import exceeds maximum jobs limit: ${validJobs.length} > ${window.SecurityUtil.CONFIG.MAX_JOBS_COUNT}`);
-                setJobs(validJobs);
-                window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.JOBS, validJobs);
+                setJobs(withUniqueIds(validJobs));
                 window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 if (importData.customCompanies && typeof importData.customCompanies === 'object') {
                     const validCompanies = {};
                     for (const [name, data] of Object.entries(importData.customCompanies)) { try { validCompanies[name] = window.SecurityUtil.validateCompanyData({ ...data, name }); } catch (err) { console.warn(`Skipping invalid company ${name}:`, err); } }
                     setCustomCompanies(validCompanies);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_COMPANIES, validCompanies);
                     window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 }
                 if (importData.blockedCompanies && Array.isArray(importData.blockedCompanies)) {
                     const sanitized = importData.blockedCompanies.filter(name => typeof name === 'string').map(name => window.SecurityUtil.sanitizeInput(name, 200));
                     setBlockedCompanies(sanitized);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.BLOCKED_COMPANIES, sanitized);
                     window.PerformanceUtil.clearCacheByPrefix('sortedJobs_', 'filteredJobs_');
                 }
                 if (importData.categoryColors && typeof importData.categoryColors === 'object') {
                     setCategoryColors(importData.categoryColors);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CATEGORY_COLORS, importData.categoryColors);
                 }
                 if (importData.customCategories && typeof importData.customCategories === 'object') {
                     setCustomCategories(importData.customCategories);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.CUSTOM_CATEGORIES, importData.customCategories);
                 }
                 if (importData.deletedCategories && Array.isArray(importData.deletedCategories)) {
                     setDeletedCategories(importData.deletedCategories);
-                    window.StorageUtil.set(window.APP_CONFIG.STORAGE_KEYS.DELETED_CATEGORIES, importData.deletedCategories);
                 }
                 alert(`Import complete!\n\nImported ${validJobs.length} jobs successfully!`);
             }
@@ -507,8 +475,14 @@ function App() {
                     </div>
                 </div>
             )}
-            <window.Header view={view} setView={handleHeaderViewChange} onBackup={exportBackup} onImport={() => setShowImportModal(true)} lastBackupTime={lastBackupTime} theme={theme} toggleTheme={toggleTheme} />
+            <window.Header view={view} setView={handleHeaderViewChange} onBackup={exportBackup} onImport={() => setShowImportModal(true)} lastBackupTime={lastBackupTime} theme={theme} toggleTheme={toggleTheme} sync={sync} email={email} onSignOut={onSignOut} />
             <main className="main">
+                {browserData && (
+                    <div className="notice" role="status">
+                        <div><strong>Bring over your saved data?</strong><div className="notice-detail">This browser has {browserData.jobs.length} applications from before accounts were added. Import them into {email}?</div></div>
+                        <div className="flex-gap"><button className="btn btn-sm" onClick={() => { importBackup(JSON.stringify(browserData), 'replace'); setBrowserData(null); }}>Import</button><button className="btn btn-secondary btn-sm" onClick={() => setBrowserData(null)}>Not now</button></div>
+                    </div>
+                )}
                 {view === "dashboard" && <window.AnalyticsDashboard jobs={jobs} onEditJob={(job, interviewId) => { setEditingJob(job); setEditingInterviewId(interviewId); setShowModal(true); }} onViewJob={(job) => setViewingJob(job)} onJumpToInterview={handleJumpToInterview} />}
                 {view === "companies" && <window.Companies
                     companies={allCompanies}
@@ -571,7 +545,7 @@ function App() {
             {showImportModal && (<window.ImportModal onImport={importBackup} onClose={() => setShowImportModal(false)} />)}
             <footer className="footer">
                 <div className="footer-content">
-                    <div className="footer-text">Built by a job seeker, for job seekers, shared freely.</div>
+                    <div className="footer-text">Built by a job seeker, for job seekers, shared freely.{version && ` v${version}`}</div>
                     <div className="footer-links">
                         {window.APP_CONFIG.URLS.PAYPAL && <a href={window.APP_CONFIG.URLS.PAYPAL} target="_blank" rel="noopener noreferrer" className="footer-link">
                             <svg className="footer-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.76-4.852a.932.932 0 0 1 .924-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z" /></svg>
@@ -592,9 +566,65 @@ function App() {
     );
 }
 
+function Root() {
+    const [theme, setTheme] = useState(() => localStorage.getItem(window.APP_CONFIG.STORAGE_KEYS.THEME) || 'light');
+    const [version, setVersion] = useState('');
+    const [user, setUser] = useState(undefined); // undefined while checking, null when signed out
+    const [session, setSession] = useState(null); // { userId, data, sync } once loaded
+    const [loadError, setLoadError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.THEME, theme); }, [theme]);
+    const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+
+    useEffect(() => {
+        fetch('package.json', { cache: 'no-cache' }).then(r => r.json())
+            .then(pkg => { window.APP_CONFIG.VERSION = pkg.version; setVersion(pkg.version); })
+            .catch(err => console.warn('Could not read the version:', err));
+    }, []);
+
+    useEffect(() => {
+        if (!window.Db.client) return;
+        const { data } = window.Db.client.auth.onAuthStateChange((_event, authSession) => {
+            const next = authSession?.user || null;
+            // Token refreshes report the same user again; keep the old object so nothing reloads.
+            setUser(prev => (prev && next && prev.id === next.id ? prev : next));
+        });
+        return () => data.subscription.unsubscribe();
+    }, []);
+
+    useEffect(() => {
+        setSession(null);
+        setLoadError(false);
+        if (!user) return;
+        let cancelled = false;
+        let sync = null;
+        window.Db.load(user.id).then(data => {
+            if (cancelled) return;
+            sync = window.Db.createSync(user.id, data);
+            setSession({ userId: user.id, data, sync });
+        }).catch(err => {
+            console.error('Loading failed:', err);
+            if (!cancelled) setLoadError(true);
+        });
+        return () => { cancelled = true; if (sync) sync.stop(); };
+    }, [user, attempt]);
+
+    const signOut = async () => {
+        if (session && !(await session.sync.flush()) && !confirm('Some changes could not be saved and will be lost. Sign out anyway?')) return;
+        await window.Db.client.auth.signOut({ scope: 'local' });
+    };
+
+    if (!window.Db.client) return <window.AuthMessage title="Couldn't load the app" text="Check your connection, or whether a blocker is stopping cdn.jsdelivr.net, then reload." actionLabel="Reload" onAction={() => window.location.reload()} />;
+    if (user === null) return <window.LoginScreen version={version} />;
+    if (loadError) return <window.AuthMessage title="Couldn't load your data" text="Your data hasn't been changed. Check your connection and try again." actionLabel="Try again" onAction={() => setAttempt(n => n + 1)} secondaryLabel="Sign out" onSecondary={signOut} />;
+    if (!user || !session || session.userId !== user.id) return <window.AuthMessage text="Loading..." />;
+    return <App key={user.id} initialData={session.data} sync={session.sync} email={user.email} theme={theme} toggleTheme={toggleTheme} version={version} onSignOut={signOut} />;
+}
+
 ReactDOM.render(
     <window.ErrorBoundary>
-        <App />
+        <Root />
     </window.ErrorBoundary>,
     document.getElementById("root")
 );

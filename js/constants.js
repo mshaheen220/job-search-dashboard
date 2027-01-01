@@ -14,13 +14,19 @@
     };
 
     window.APP_CONFIG = merge({
-        VERSION: '2.3',
+        VERSION: '', // filled in from package.json at startup
         APP_NAME: 'Job Search Dashboard',
         AUTHOR_NAME: 'Michael Shaheen',
         URLS: {
             GITHUB: 'https://github.com/mshaheen220/job-search-dashboard',
             PAYPAL: 'https://paypal.me/mlshaheen',
             PERSONAL: 'http://www.michaelshaheen.com'
+        },
+        // The publishable key is meant to be public. Access is controlled by the
+        // row level security rules in supabase/schema.sql. Never put a secret key here.
+        SUPABASE: {
+            URL: 'https://ccxzdsrofkgnpflpmwga.supabase.co',
+            KEY: 'sb_publishable_Mj5h-gqxbOJmbRZmpOYPxQ_b2H6iB4K'
         },
         STORAGE_KEYS: {
             JOBS: 'jobTrackerJobs',

@@ -9,6 +9,7 @@ This README covers setup, customization, and architecture.
 
 ## Features
 
+- **Accounts:** email and password login, with each person's data private to them and available on any device
 - **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
 - **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, and CSV export
 - **Companies:** target company list with categories, fit levels, bulk actions, and hiding
@@ -26,9 +27,9 @@ This README covers setup, customization, and architecture.
 | Babel Standalone | Compiles JSX in the browser |
 | Chart.js 4.4.1 | Charts |
 | Plain CSS with variables | Styling and themes |
-| `localStorage` | Data storage |
+| Supabase (Postgres and Auth) | Login and data storage |
 
-Libraries load from CDNs. There is no build step, package manager, or back end.
+Libraries load from CDNs. There is no build step and nothing to install; `package.json` only holds the version number.
 
 ## Running locally
 
@@ -40,20 +41,26 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. Any static file server works.
 
-Opening `index.html` directly from disk is not supported: Babel has to fetch the component files, and browsers generally block that for `file://` pages. An internet connection is needed to load the CDN libraries.
+Opening `index.html` directly from disk is not supported: Babel has to fetch the component files, and browsers generally block that for `file://` pages. An internet connection is needed for the CDN libraries and the database.
+
+**Local copies use the live database.** Changes you make at `localhost` are real. To experiment safely, sign in with a separate test account or point the app at another Supabase project (see below).
 
 ## Project structure
 
 ```
+package.json            Version number, shown in the footer
+supabase/schema.sql     Database tables and access rules
 index.html              Loads libraries and scripts, in order
 css/styles.css          All styles and theme variables
 js/
   constants.js          Config, statuses, stages, and other fixed lists
   utils.js              Storage, validation, performance, and logging helpers
   analytics.js          Metric calculations
-  app.js                Root component: state, persistence, import/export
+  db.js                 Supabase client, loading, and saving
+  app.js                Root (session handling) and App (state, import/export)
   components/
     Common.js           Badges, tooltip, category and fit level controls
+    Auth.js             Login screen and save status
     Charts.js           Chart.js wrappers
     Header.js           Navigation, theme toggle, performance panel
     Dashboard.js        Dashboard view
@@ -66,23 +73,37 @@ js/
 
 Files share code through `window` globals, so **script order in `index.html` matters**. Add a new component file before `app.js`.
 
-## Data storage
+## Database
 
-All data lives in the browser's `localStorage`, so it is tied to one browser on one device and to the site's address. Data entered at `localhost` is separate from data on the live site.
+Data is stored in Supabase, in three tables defined in `supabase/schema.sql`:
 
-| Key | Contents |
+| Table | Contents |
 |---|---|
-| `jobTrackerJobs` | Applications, with their interviews nested inside |
-| `jobTrackerCustomCompanies` | Companies, keyed by name |
-| `jobTrackerCustomCategories` | Added categories |
-| `jobTrackerDeletedCategories` | Removed categories |
-| `jobTrackerCategoryColors` | Category colors |
-| `jobTrackerBlockedCompanies` | Hidden companies |
-| `jobTrackerLastBackup` | Time of the last backup |
-| `jobTrackerTheme` | `light` or `dark` |
-| `jobTrackerLastModified` | Used by the update banner |
+| `jobs` | Applications, with their interviews as JSON |
+| `companies` | Companies, keyed by name |
+| `user_settings` | One row per user: categories, colors, hidden companies, last backup |
 
-Applications and companies are validated on load, save, and import by `SecurityUtil` in `js/utils.js`. A new field must be added to `validateJobData` or `validateCompanyData`, or it will be dropped.
+Every row belongs to a user, and row level security limits people to their own rows. The publishable key in `js/constants.js` is meant to be public. Never add a secret or `service_role` key to this repository.
+
+**How saving works:** `App` keeps everything in React state. After a change, `createSync` in `js/db.js` compares the state with what was last stored and sends only the records that differ. The header shows the save status. Failed saves are retried, and a banner stays up until they succeed. If the same record is edited on two devices, the last save wins. An open page doesn't pick up changes from other devices until it is reloaded.
+
+**Still in the browser:** the theme and update-banner settings, plus the login session. Data from versions before 3.0 is also left in `localStorage`; the app offers to import it when an account is empty.
+
+### Setting up a Supabase project
+
+1. Create a project with the Data API enabled.
+2. Run `supabase/schema.sql` in the SQL Editor. It is safe to run again.
+3. Under Authentication, keep the Email provider on and turn off new user signups.
+4. Add people under Authentication > Users, with their email marked as confirmed.
+5. Set `APP_CONFIG.SUPABASE` in `js/constants.js`, or in `js/locals.js` for a local override.
+
+Free projects pause after a week without activity (resume them from the Supabase dashboard) and have no automatic backups.
+
+### Adding a field
+
+Add the column to `schema.sql` and to the live database, then map it in both directions in `js/db.js`.
+
+Applications and companies are also validated on load, save, and import by `SecurityUtil` in `js/utils.js`. A new field must be added to `validateJobData` or `validateCompanyData`, or it will be dropped.
 
 ## Customization
 
@@ -123,7 +144,7 @@ Things to know:
 
 ## Deployment
 
-The live site is hosted on GitHub Pages. The app's version number is `APP_CONFIG.VERSION` in `js/constants.js`; it is recorded in backup files.
+The live site is hosted on GitHub Pages. The version number lives in `package.json`; update it with each code change. It is shown in the footer and recorded in backup files.
 
 ## License
 

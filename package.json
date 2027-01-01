@@ -1,0 +1,6 @@
+{
+  "name": "job-search-dashboard",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Track job applications, companies, and interviews"
+}

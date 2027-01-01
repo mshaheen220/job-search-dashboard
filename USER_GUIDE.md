@@ -2,9 +2,19 @@
 
 Open the app at https://mshaheen220.github.io/job-search-dashboard/. There's nothing to install.
 
-## Before you start: back up your data
+## Signing in
 
-Your data is saved only in the browser you're using. It doesn't sync to other devices, and clearing your browser's site data erases it. Click **💾 Back up** regularly and keep the downloaded file somewhere safe. The button shows ⚠️ when your last backup is a day old or more.
+Sign in with the email and password you were given. Accounts are created by the app's owner, so ask them if you need one or have forgotten your password.
+
+Your data is private to your account and follows you to any device you sign in on. If the app is open on two devices, reload the page to see changes made on the other one.
+
+**Used the app before accounts existed?** Sign in using the same browser as before, and the app will offer to import what you had saved there. The offer appears while your account is empty.
+
+## Saving and backups
+
+Changes save automatically. The header shows **Saving...** and then **Saved**. If a banner says your latest changes aren't saved, check your connection, click **Retry**, and keep the page open until the banner goes away.
+
+It's still worth clicking **💾 Back up** now and then to download your own copy. The button shows ⚠️ when your last backup is a day old or more.
 
 ## Applications
 
@@ -50,17 +60,17 @@ Categories are colored labels for companies and applications. Click ⚙️ besid
 
 The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. Insights point out things like applications that have been waiting 60 days or more.
 
-## Restoring or moving your data
+## Restoring a backup
 
-1. Click **💾 Back up** in the old browser.
-2. Open the app in the new browser and click **📥 Import**.
-3. Choose the backup file and check the preview.
-4. Pick how to import:
+1. Click **📥 Import**.
+2. Choose the backup file and check the preview.
+3. Pick how to import:
    - **Merge** adds new applications and skips duplicates with the same company, role, and date.
    - **Replace** swaps your current data for the backup. Back up first if you have anything to keep.
 
 ## Other controls
 
 - **🌙 / ☀️** switches between light and dark themes.
+- **Sign out** ends your session on this device. Do this on shared computers.
 - **⚡** shows performance details, which are mainly useful for troubleshooting.
 - **"New updates available"** means a newer version is ready. Click refresh to load it.
