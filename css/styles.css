@@ -2282,3 +2282,105 @@ body {
     background: var(--bg-hover);
     border-color: var(--accent-primary);
 }
+
+/* Sign-in, save status, and notices */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 2rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-primary);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+}
+
+.auth-logo {
+    margin-bottom: 1.5rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.auth-title {
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.auth-text {
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.auth-submit {
+    width: 100%;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.auth-error {
+    color: var(--danger);
+    font-size: 0.9rem;
+}
+
+.auth-version {
+    margin-top: 1rem;
+    color: var(--text-tertiary);
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.save-status {
+    color: var(--text-tertiary);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.save-status.error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.save-error {
+    position: fixed;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.75rem 1rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--danger);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+}
+
+.notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent-primary);
+    border-radius: 12px;
+}
+
+.notice-detail {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}

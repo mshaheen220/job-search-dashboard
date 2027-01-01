@@ -1,0 +1,76 @@
+# Job Search Dashboard: User Guide
+
+Open the app at https://mshaheen220.github.io/job-search-dashboard/. There's nothing to install.
+
+## Signing in
+
+Sign in with the email and password you were given. Accounts are created by the app's owner, so ask them if you need one or have forgotten your password.
+
+Your data is private to your account and follows you to any device you sign in on. If the app is open on two devices, reload the page to see changes made on the other one.
+
+**Used the app before accounts existed?** Sign in using the same browser as before, and the app will offer to import what you had saved there. The offer appears while your account is empty.
+
+## Saving and backups
+
+Changes save automatically. The header shows **Saving...** and then **Saved**. If a banner says your latest changes aren't saved, check your connection, click **Retry**, and keep the page open until the banner goes away.
+
+It's still worth clicking **💾 Back up** now and then to download your own copy. The button shows ⚠️ when your last backup is a day old or more.
+
+## Applications
+
+Click **Add application** and fill in at least the company and role. You can also record links to the job, resume, and cover letter, plus salary, location, contact, notes, categories, priority, and fit level.
+
+- **Status** is Applied, In Progress, or Closed. Closing an application asks for a reason: Ghosted, Rejected, Declined Offer, or Withdrew.
+- **Progression** shows how far you got: Application, Recruiter Screen, Partial Loop, Full Loop, or Offer. Moving forward earns you some confetti.
+- **Find things** with search, the status, priority, fit level, and date filters, or by clicking a column heading to sort.
+- **⚙️ Columns** chooses which columns appear.
+- **📊 Export CSV** downloads a spreadsheet of all your applications, whatever filters are on. It covers the main fields only, so use a backup if you want everything.
+
+The buttons on each row:
+
+| Button | What it does |
+|---|---|
+| 👁️ | View details |
+| ✏️ | Edit |
+| 🚫 | Close as rejected, dated today |
+| 🗑️ | Delete |
+
+A colored dot beside the date marks applications that are new (under 36 hours), or still open after one week or two weeks.
+
+## Interviews
+
+Interviews belong to an application. Edit the application and click **+ Add Round** to enter the type, format, date, length, meeting link or phone number, interviewers, and notes. Afterwards, record how it went. Save the application to keep your changes.
+
+The **Interviews** page shows all rounds, split into Upcoming and Past, and can be filtered by company. Rounds without a date appear under Upcoming as "Date TBD". Today's and tomorrow's interviews are highlighted, and you can join a meeting or call from the card.
+
+## Companies
+
+Use this page to keep a list of places you'd like to work. Companies you've applied to appear automatically.
+
+- **➕** starts an application for that company.
+- **⛔** hides a company. Tick **Show hidden** to see it again, then **💡** to unhide it.
+- **Fit level** (Long Shot, Decent, Great) is your own judgment of how well the company suits you.
+- **Tick several companies** to change their category or hide them together.
+
+## Categories
+
+Categories are colored labels for companies and applications. Click ⚙️ beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
+
+## Dashboard
+
+The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. Insights point out things like applications that have been waiting 60 days or more.
+
+## Restoring a backup
+
+1. Click **📥 Import**.
+2. Choose the backup file and check the preview.
+3. Pick how to import:
+   - **Merge** adds new applications and skips duplicates with the same company, role, and date.
+   - **Replace** swaps your current data for the backup. Back up first if you have anything to keep.
+
+## Other controls
+
+- **🌙 / ☀️** switches between light and dark themes.
+- **Sign out** ends your session on this device. Do this on shared computers.
+- **⚡** shows performance details, which are mainly useful for troubleshooting.
+- **"New updates available"** means a newer version is ready. Click refresh to load it.
