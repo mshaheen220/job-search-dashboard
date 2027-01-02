@@ -20,7 +20,7 @@ export const CompanyForm = ({ company, allCategories, categoryColors, onSave, on
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        if (!draft.name.trim() || (!company && draft.categories.length === 0)) { alert('Please fill in all required fields, including a category'); return; }
+        if (!draft.name.trim()) { alert('Company name is required'); return; }
         onSave({ ...draft, name: draft.name.trim(), newCategoryColors });
     };
 
@@ -31,7 +31,7 @@ export const CompanyForm = ({ company, allCategories, categoryColors, onSave, on
                     <Input label="Company name *" required placeholder="e.g., Acme Corp" value={draft.name} onChange={e => update({ name: e.target.value })} />
                     <Input label={company ? 'Careers page URL' : 'Careers page URL *'} type="url" required={!company} placeholder="https://company.com/careers/jobs" value={draft.url} onChange={e => update({ url: e.target.value })} />
                     <CategorySelector
-                        allCategories={[...new Set([...allCategories, ...draft.categories])].sort()}
+                        allCategories={[...new Set([...allCategories, ...draft.categories, ...Object.keys(newCategoryColors)])].sort()}
                         selected={draft.categories}
                         categoryColors={{ ...categoryColors, ...newCategoryColors }}
                         onChange={categories => update({ categories })}

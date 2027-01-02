@@ -77,7 +77,7 @@ export const deleteJob = (data: AppData, id: string): AppData => ({ ...data, job
 /** True when an edit is good news: work on the application started, or it reached a later stage. */
 export function isProgress(before: Job | undefined, after: Job): boolean {
     if (!before) return false;
-    const started = before.status === JOB_STATUSES.APPLIED && after.status === JOB_STATUSES.IN_PROGRESS;
+    const started = [JOB_STATUSES.SAVED, JOB_STATUSES.APPLIED].includes(before.status) && after.status === JOB_STATUSES.IN_PROGRESS;
     return started || PROGRESSIONS.indexOf(after.progression) > PROGRESSIONS.indexOf(before.progression);
 }
 

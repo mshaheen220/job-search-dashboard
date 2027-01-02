@@ -2,7 +2,7 @@ import { CircleQuestionMark, Phone, Users, Video } from 'lucide-react';
 import { cloneElement, Component, isValidElement, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
-import { FIT_LEVELS, INTERVIEW_FORMATS } from '../lib/constants';
+import { FIT_LEVELS, INTERVIEW_FORMATS, NO_CATEGORY } from '../lib/constants';
 import { getCategoryColor, getFitLevelLabel, getFitLevelValue, isVideoFormat, tint } from '../lib/labels';
 import type { CategoryColors } from '../types';
 
@@ -119,34 +119,47 @@ interface CategorySelectorProps {
     selected: string[];
     categoryColors: CategoryColors;
     onChange: (categories: string[]) => void;
+    /** A category to offer that may not exist yet. */
+    suggestion?: string;
     /** Called with the color of a newly created category, which is also selected. */
     onCreate: (name: string, color: string) => void;
 }
 
-const DEFAULT_NEW_COLOR = '#3b82f6';
+/** Given to new categories in turn, so that they start out looking different. */
+const NEW_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#84cc16'];
 
-export const CategorySelector = ({ allCategories, selected, categoryColors, onChange, onCreate }: CategorySelectorProps) => {
+export const CategorySelector = ({ allCategories, selected: allSelected, categoryColors, suggestion, onChange, onCreate }: CategorySelectorProps) => {
+    // "None" is what having no categories is called elsewhere, so it isn't something to choose.
+    const options = allCategories.filter(c => c !== NO_CATEGORY);
+    const selected = allSelected.filter(c => c !== NO_CATEGORY);
+    const nextColor = NEW_COLORS[options.length % NEW_COLORS.length];
     const [newName, setNewName] = useState('');
-    const [newColor, setNewColor] = useState(DEFAULT_NEW_COLOR);
-    const { ref, expanded, showToggle, toggle } = useExpandable(allCategories);
+    const [pickedColor, setPickedColor] = useState<string | null>(null);
+    const { ref, expanded, showToggle, toggle } = useExpandable(options);
 
-    const handleAdd = () => {
-        const name = newName.trim();
+    const add = (name: string, color: string) => {
         if (!name) return;
-        if (!allCategories.includes(name)) onCreate(name, newColor);
+        if (!options.includes(name)) onCreate(name, color);
         if (!selected.includes(name)) onChange([...selected, name]);
+    };
+    const handleAdd = () => {
+        add(newName.trim(), pickedColor ?? nextColor);
         setNewName('');
-        setNewColor(DEFAULT_NEW_COLOR);
+        setPickedColor(null);
     };
 
     return (
         <div className="form-group" role="group" aria-label="Categories">
             <div className="category-selector-header">
                 <label className="mb-0">Categories</label>
-                <button type="button" onClick={() => onChange([])} className="clear-btn">Clear</button>
+                {selected.length > 0 && <button type="button" onClick={() => onChange([])} className="clear-btn">Clear</button>}
             </div>
+            <p className="mb-2 text-sm text-(--text-secondary)">{options.length > 0 || suggestion ? 'Choose any that apply.' : 'Labels for grouping and filtering. Add your first one below.'}</p>
             <div ref={ref} className="category-selector-wrapper" style={{ maxHeight: expanded ? 'none' : '85px' }}>
-                {allCategories.map(category => {
+                {suggestion && !options.includes(suggestion) && (
+                    <button type="button" className="category-selector-btn" style={{ borderStyle: 'dashed' }} onClick={() => add(suggestion, nextColor)}>+ {suggestion}</button>
+                )}
+                {options.map(category => {
                     const isSelected = selected.includes(category);
                     const color = getCategoryColor(category, categoryColors);
                     return (
@@ -169,9 +182,9 @@ export const CategorySelector = ({ allCategories, selected, categoryColors, onCh
             </div>
             {showToggle && <button type="button" onClick={toggle} className="show-more-btn-lg">{expanded ? 'Show less' : 'Show more'}</button>}
             <div className="category-add-row">
-                <input type="text" aria-label="New category name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Or create new category..." className="flex-1"
+                <input type="text" aria-label="New category name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Create a new category..." className="flex-1"
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }} />
-                {newName && <Tooltip text="Choose category color"><input type="color" value={newColor} onChange={e => setNewColor(e.target.value)} className="color-picker-btn" /></Tooltip>}
+                {newName && <Tooltip text="Choose category color"><input type="color" value={pickedColor ?? nextColor} onChange={e => setPickedColor(e.target.value)} className="color-picker-btn" /></Tooltip>}
                 <button type="button" onClick={handleAdd} className="btn btn-sm" disabled={!newName.trim()}>Add</button>
             </div>
         </div>

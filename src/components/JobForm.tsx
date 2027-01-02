@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { CLOSE_REASONS, JOB_STATUSES, NO_CATEGORY, PRIORITIES, PRIORITY_TIERS, PROGRESSION_STAGES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { withStatus } from '../lib/attention';
 import { todayString } from '../lib/dates';
 import { getSuggestions } from '../lib/suggestions';
 import type { CategoryColors, Company, Job, JobDraft } from '../types';
@@ -22,6 +23,8 @@ interface JobFormProps {
     knownCompanies: Company[];
     allCategories: string[];
     categoryColors: CategoryColors;
+    /** A category to offer that may not exist yet. */
+    suggestedCategory?: string;
     initialInterviewId?: string;
     /** Shown at the top of the form. */
     notice?: string;
@@ -29,7 +32,7 @@ interface JobFormProps {
     onClose: () => void;
 }
 
-export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, initialInterviewId, notice, onSave, onClose }: JobFormProps) => {
+export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, suggestedCategory, initialInterviewId, notice, onSave, onClose }: JobFormProps) => {
     const [draft, setDraft] = useState<JobDraft>(() => ({ ...newJob(), ...job }));
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
     const isClosed = draft.status === JOB_STATUSES.CLOSED;
@@ -80,18 +83,19 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
                         <Input label="Cover letter URL" type="url" placeholder="Link to cover letter" {...field('coverLetterUrl')} />
                     </div>
                     <div className="form-row">
-                        <Select label="Status *" {...field('status')}><Options values={STATUSES} /></Select>
-                        <Input label="Date applied" type="date" {...field('dateApplied')} />
+                        <Select label="Status *" value={draft.status} onChange={e => setDraft(prev => withStatus(prev, e.target.value))}><Options values={STATUSES} /></Select>
+                        {draft.status !== JOB_STATUSES.SAVED && <Input label="Date applied" type="date" {...field('dateApplied')} />}
                     </div>
                     <CategorySelector
-                        allCategories={[...new Set([...allCategories, ...draft.categories])].sort()}
+                        allCategories={[...new Set([...allCategories, ...draft.categories, ...Object.keys(newCategoryColors)])].sort()}
                         selected={draft.categories}
+                        suggestion={suggestedCategory}
                         categoryColors={{ ...categoryColors, ...newCategoryColors }}
                         onChange={categories => update({ categories })}
                         onCreate={(name, color) => setNewCategoryColors(prev => ({ ...prev, [name]: color }))}
                     />
                     <div className="form-row">
-                        {draft.status !== JOB_STATUSES.APPLIED && <Select label={`Progression ${isClosed ? '(final stage)' : ''}`} {...field('progression')}><Options values={PROGRESSIONS} /></Select>}
+                        {draft.status !== JOB_STATUSES.APPLIED && draft.status !== JOB_STATUSES.SAVED && <Select label={`Progression ${isClosed ? '(final stage)' : ''}`} {...field('progression')}><Options values={PROGRESSIONS} /></Select>}
                         <Select label="Priority" {...field('priority')}><Options values={PRIORITIES} /></Select>
                     </div>
                     <div className="form-row"><FitLevelSelect value={draft.fitLevel} onChange={fitLevel => update({ fitLevel })} /></div>

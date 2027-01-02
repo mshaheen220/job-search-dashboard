@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { getInterviewsToReview, getNextStage, getQuietJobs, withCallback } from '../lib/attention';
+import { getInterviewsToReview, getNextStage, getQuietJobs, withCallback, withClosed, withStatus } from '../lib/attention';
 import { CLOSE_REASONS, INTERVIEW_SENTIMENTS, JOB_STATUSES } from '../lib/constants';
 import { addDays, todayString } from '../lib/dates';
 import { getSentimentIcon } from '../lib/labels';
@@ -39,7 +39,7 @@ export const NeedsAttention = ({ jobs, onView, onChange }: NeedsAttentionProps) 
     const [showAll, setShowAll] = useState(false);
 
     const close = (job: Job, closeReason: string) =>
-        onChange({ ...job, status: JOB_STATUSES.CLOSED, closeReason, followUp: todayString() }, `${job.company} closed as ${closeReason}`);
+        onChange(withClosed(job, closeReason), `${job.company} closed as ${closeReason}`);
 
     const reviews = getInterviewsToReview(jobs).map(({ job, interview }) => (
         <Item key={`interview-${interview.id}`} job={job} onView={onView}
@@ -54,6 +54,16 @@ export const NeedsAttention = ({ jobs, onView, onChange }: NeedsAttentionProps) 
     ));
 
     const quiet = getQuietJobs(jobs).map(({ job, days, isReminder }) => {
+        const snooze = <Action onClick={() => onChange({ ...job, nextFollowUp: addDays(todayString(), 7) }, `${job.company} snoozed for a week`)}>Snooze a week</Action>;
+        if (job.status === JOB_STATUSES.SAVED) {
+            return (
+                <Item key={job.id} job={job} onView={onView} detail={`${isReminder ? 'Your reminder is due. ' : ''}Saved ${dayCount(days)} ago. Still interested?`}>
+                    <Action onClick={() => onChange(withStatus(job, JOB_STATUSES.APPLIED), `${job.company} marked as applied`)}>I applied</Action>
+                    <Action onClick={() => close(job, CLOSE_REASONS.NOT_PURSUED)}>Not interested</Action>
+                    {snooze}
+                </Item>
+            );
+        }
         const nextStage = getNextStage(job);
         return (
             <Item key={job.id} job={job} onView={onView} detail={isReminder ? `Your reminder is due. Last activity ${dayCount(days)} ago.` : `Nothing new for ${dayCount(days)}.`}>
@@ -62,7 +72,7 @@ export const NeedsAttention = ({ jobs, onView, onChange }: NeedsAttentionProps) 
                     : nextStage && <Action onClick={() => onChange({ ...job, progression: nextStage }, `${job.company} moved to ${nextStage}`)}>Moved to {nextStage}</Action>}
                 <Action onClick={() => close(job, CLOSE_REASONS.REJECTED)}>{CLOSE_REASONS.REJECTED}</Action>
                 <Action onClick={() => close(job, CLOSE_REASONS.GHOSTED)}>{CLOSE_REASONS.GHOSTED}</Action>
-                <Action onClick={() => onChange({ ...job, nextFollowUp: addDays(todayString(), 7) }, `${job.company} snoozed for a week`)}>Snooze a week</Action>
+                {snooze}
             </Item>
         );
     });

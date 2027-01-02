@@ -42,7 +42,7 @@ export class Account {
     }
 
     insertJobs = (jobs: Row[]) => this.insert('jobs', jobs.map((job, i) => (
-        { id: String(i + 1), company: 'Acme', role: `Role ${i + 1}`, status: 'Applied', priority: 'Tier 2', progression: 'Application', date_applied: daysFromNow(0), categories: [], fit_level: null, next_follow_up: null, interviews: [], ...job })));
+        { id: String(i + 1), company: 'Acme', role: `Role ${i + 1}`, status: 'Applied', priority: 'Tier 2', progression: 'Application', date_applied: daysFromNow(0), categories: [], fit_level: null, next_follow_up: null, status_history: [], close_reason: null, interviews: [], ...job })));
 }
 
 /** YYYY-MM-DD in the browser's time zone. */
@@ -77,6 +77,11 @@ export async function open(page: Page, account: Account, view?: string) {
 }
 
 export const goTo = (page: Page, view: string) => page.getByRole('navigation').getByRole('button', { name: view }).click();
+/** Chooses something from the account menu. */
+export async function chooseAccountItem(page: Page, name: string) {
+    await page.getByRole('button', { name: 'Account and data' }).click();
+    await page.getByRole('group', { name: 'Account and data' }).getByRole('button', { name }).click();
+}
 export const row = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text });
 export const dialog = (page: Page) => page.getByRole('dialog');
 

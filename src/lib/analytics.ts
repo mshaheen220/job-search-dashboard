@@ -56,13 +56,13 @@ const countBy = (jobs: Job[], labels: string[], getLabel: (job: Job) => string):
     labels.map(label => ({ label, value: jobs.filter(job => getLabel(job) === label).length }));
 
 export const getPipeline = (jobs: Job[]) =>
-    countBy(jobs.filter(job => job.status !== JOB_STATUSES.CLOSED), Object.values(PROGRESSION_STAGES), job => job.progression);
+    countBy(jobs.filter(job => job.status !== JOB_STATUSES.CLOSED && job.status !== JOB_STATUSES.SAVED), Object.values(PROGRESSION_STAGES), job => job.progression);
 
 export const getProgressionOfResponded = (jobs: Job[]) =>
     countBy(jobs.filter(gotPastApplication), Object.values(PROGRESSION_STAGES), job => job.progression).filter(slice => slice.value > 0);
 
 export function getClosureReasons(jobs: Job[]): ChartSlice[] {
-    const closed = jobs.filter(job => job.status === JOB_STATUSES.CLOSED);
+    const closed = jobs.filter(job => job.status === JOB_STATUSES.CLOSED && job.closeReason !== CLOSE_REASONS.NOT_PURSUED);
     return countBy(closed, [...Object.values(CLOSE_REASONS), 'Unknown'], job => job.closeReason || 'Unknown').filter(slice => slice.value > 0);
 }
 
@@ -72,6 +72,7 @@ function addToPoints(jobs: Job[], getPoint: (date: Date) => ActivityPoint | unde
         const appliedPoint = applied && getPoint(applied);
         if (appliedPoint) appliedPoint.applications++;
 
+        if (job.closeReason === CLOSE_REASONS.NOT_PURSUED) continue;
         const closed = parseDate(job.followUp);
         const closedPoint = closed && getPoint(closed);
         if (!closedPoint) continue;

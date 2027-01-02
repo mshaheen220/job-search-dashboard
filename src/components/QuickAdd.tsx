@@ -1,5 +1,6 @@
 import { Briefcase, Building2, CalendarPlus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { usePopover } from '../hooks/usePopover';
 import { JOB_STATUSES } from '../lib/constants';
 import { getLastActivity } from '../lib/attention';
 import type { Interview, Job } from '../types';
@@ -15,21 +16,7 @@ interface QuickAddProps {
 
 /** The floating button for adding things from any page. */
 export const QuickAdd = ({ onAddJob, onAddInterview, onAddCompany }: QuickAddProps) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!isOpen) return;
-        const closeOutside = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setIsOpen(false); };
-        const closeOnEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
-        document.addEventListener('mousedown', closeOutside);
-        document.addEventListener('keydown', closeOnEscape);
-        return () => {
-            document.removeEventListener('mousedown', closeOutside);
-            document.removeEventListener('keydown', closeOnEscape);
-        };
-    }, [isOpen]);
-
+    const { ref, isOpen, setIsOpen } = usePopover();
     const choices = [
         { label: 'Company', Icon: Building2, action: onAddCompany },
         { label: 'Interview', Icon: CalendarPlus, action: onAddInterview },
@@ -76,7 +63,7 @@ export const AddInterview = ({ jobs, onSave, onClose }: { jobs: Job[]; onSave: (
                 )}
                 {job && (
                     <>
-                        {job.status === JOB_STATUSES.APPLIED && <p className="mb-4 text-sm text-(--text-secondary)">Adding this also marks the application as {JOB_STATUSES.IN_PROGRESS}.</p>}
+                        {job.status !== JOB_STATUSES.IN_PROGRESS && <p className="mb-4 text-sm text-(--text-secondary)">Adding this also marks the application as {JOB_STATUSES.IN_PROGRESS}.</p>}
                         <div className="interview-form"><InterviewForm interview={interview} isNew onSave={saved => onSave(job, saved)} onCancel={onClose} /></div>
                     </>
                 )}

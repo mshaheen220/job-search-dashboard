@@ -1,6 +1,7 @@
 /** Filter and sort controls shared by the tables. */
-import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { usePopover } from '../hooks/usePopover';
 import type { SortConfig } from '../types';
 
 export const SearchBox = ({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) => (
@@ -11,17 +12,10 @@ export const SearchBox = ({ value, onChange, placeholder }: { value: string; onC
 );
 
 export const Dropdown = ({ label, children }: { label: string; children: (close: () => void) => ReactNode }) => {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!open) return;
-        const closeOutside = (event: MouseEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
-        document.addEventListener('mousedown', closeOutside);
-        return () => document.removeEventListener('mousedown', closeOutside);
-    }, [open]);
+    const { ref, isOpen: open, setIsOpen: setOpen } = usePopover();
     return (
         <div ref={ref} style={{ position: 'relative' }}>
-            <button className="filter-select filter-select-btn" aria-expanded={open} onClick={() => setOpen(!open)}><span>{label}</span><span style={{ fontSize: '0.7rem' }}>▼</span></button>
+            <button className="filter-select filter-select-btn" aria-expanded={open} onClick={() => setOpen(!open)}><span>{label}</span><ChevronDown className="text-(--text-tertiary)" /></button>
             {open && <div className="dropdown-menu" style={{ maxHeight: '300px', overflowY: 'auto' }}>{children(() => setOpen(false))}</div>}
         </div>
     );

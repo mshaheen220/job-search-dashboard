@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CLOSE_REASONS, JOB_STATUSES, PRIORITIES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { getHistory, withStatus } from '../lib/attention';
 import { formatDate } from '../lib/dates';
 import { getSuggestions } from '../lib/suggestions';
 import type { Job } from '../types';
@@ -49,7 +50,7 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
         ? <SuggestInput label={label} suggestions={getSuggestions(jobs, name)} {...bind(name)} />
         : text(name, label));
     const set = (name: TextField) => (value: string) => setDraft(prev => prev && { ...prev, [name]: value });
-    const history = [{ date: job.dateApplied, status: JOB_STATUSES.APPLIED, progression: '' }, ...job.statusHistory];
+    const history = getHistory(job);
     const isClosed = current.status === JOB_STATUSES.CLOSED;
     const link = (name: TextField, label: string) => (draft
         ? <Input label={label} type="url" {...bind(name)} />
@@ -67,7 +68,9 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
                     <div className="form-row">{text('company', 'Company')}{text('role', 'Role')}</div>
                     {link('url', 'Job URL')}
                     <div className="form-row">{link('resumeUrl', 'Resume URL')}{link('coverLetterUrl', 'Cover letter URL')}</div>
-                    <div className="form-row">{choice('status', 'Status', STATUSES)}{text('dateApplied', 'Date applied', 'date')}</div>
+                    <div className="form-row">{draft
+                        ? <Select label="Status" value={draft.status} onChange={e => setDraft(withStatus(draft, e.target.value))}><Options values={STATUSES} /></Select>
+                        : text('status', 'Status')}{current.status !== JOB_STATUSES.SAVED && text('dateApplied', 'Date applied', 'date')}</div>
                     <div className="form-row">{choice('progression', 'Progression', PROGRESSIONS)}{choice('priority', 'Priority', PRIORITIES)}</div>
                     {job.interviews.length > 0 && (
                         <div className="form-group"><label>Interviews</label><div className="modal-interviews-summary"><span className="text-primary">{job.interviews.length} round{job.interviews.length !== 1 ? 's' : ''}</span><button onClick={() => onViewInterviews(job.company)} className="btn-link">View details →</button></div></div>
@@ -83,7 +86,7 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
                     {draft
                         ? <Field label="Notes">{id => <textarea id={id} ref={notesRef} className="notes-edit" {...bind('notes')} />}</Field>
                         : <div className="form-group"><label>Notes</label><div className="view-field notes-view">{job.notes ? <Linkify text={job.notes} /> : '-'}</div></div>}
-                    {!draft && history.length > 1 && (
+                    {!draft && history.length > (job.dateApplied ? 1 : 0) && (
                         <div className="form-group">
                             <label>History</label>
                             <ol className="list-none rounded-lg border border-solid border-(--border-primary) px-4 py-2 text-sm" aria-label="History">

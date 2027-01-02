@@ -14,7 +14,7 @@ Your data is private to your account and follows you to any device you sign in o
 
 Changes save automatically. The header shows **Saving...** and then **Saved**. If a banner says your latest changes aren't saved, check your connection, click **Retry**, and keep the page open until the banner goes away.
 
-It's still worth clicking **Back up** now and then to download your own copy. The button turns red and shows a warning sign when your last backup is a day old or more.
+It's still worth downloading your own copy now and then. Open the **account menu** (the person icon at the top right) and choose **Back up**. It shows when you last did.
 
 ## Adding things quickly
 
@@ -24,10 +24,12 @@ The round **+** button in the bottom corner is on every page. Use it to add an a
 
 On a computer, you can fill in an application straight from a job page. Set it up once:
 
-1. On the **Applications** page, click **Save from LinkedIn**.
+1. Open the **account menu** (the person icon at the top right) and choose **Save job button**.
 2. Drag the **Save job** button onto your browser's bookmarks bar.
 
-Then open a job and click **Save job** in the bookmarks bar. A new application opens with what the page shows, such as the company, role, link, location, and salary. Check it, then save. If you've already added that job, its details open instead.
+Then open a job and click **Save job** in the bookmarks bar. A new application opens with what the page shows, such as the company, role, link, location, and salary. It starts with the status **Saved**, so change that to **Applied** if you've already applied. Check the details, then save. If you've already added that job, its details open instead.
+
+Categories that match the job's title or industry are chosen for you, and the industry is offered as a new category with a **+** in front. On LinkedIn, that works best if you scroll down to "About the company" first.
 
 Some sites don't show everything in a way the button can read, so you may need to fill in the rest.
 
@@ -42,13 +44,13 @@ Forms fill in what they can:
 
 Click **Add application** and fill in at least the company and role. You can also record links to the job, resume, and cover letter, plus salary, location, contact, notes, categories, priority, and fit level.
 
-- **Status** is Applied, In Progress, or Closed. Closing an application asks for a reason: Ghosted, Rejected, Declined Offer, or Withdrew.
+- **Status** is Saved, Applied, In Progress, or Closed. Use **Saved** for jobs you've found but not applied to. They don't count toward your dashboard numbers until you apply. Closing an application asks for a reason: Ghosted, Rejected, Declined Offer, Withdrew, or Not Pursued.
 - **Progression** shows how far you got: Application, Recruiter Screen, Partial Loop, Full Loop, or Offer. Moving forward earns you some confetti.
 - **Remind me on** sets a date to bring the application back to your attention. Use the **3 days**, **1 week**, and **2 weeks** buttons, or pick a date.
 - **History** in an application's details lists when its status or progression changed. It starts with changes made from version 3.2 on.
 - **Find things** with search, the status, priority, fit level, and date filters, or by clicking a column heading to sort.
 - **Columns** chooses which columns appear.
-- **Export CSV** downloads a spreadsheet of all your applications, whatever filters are on. To restore your data later, use a backup instead.
+- **Export CSV**, in the account menu, downloads a spreadsheet of all your applications, whatever filters are on. To restore your data later, use a backup instead.
 
 The buttons on each row:
 
@@ -56,7 +58,8 @@ The buttons on each row:
 |---|---|
 | Eye | View details, and edit them in place |
 | Pencil | Edit |
-| Circle with a line | Close as rejected, dated today |
+| Paper plane | Mark a saved job as applied today |
+| Circle with a line | Close as rejected, dated today. For a saved job, close it as not pursued. |
 | Trash can | Delete |
 
 A colored dot beside the date marks applications that are new (under 36 hours), or still open after one week or two weeks.
@@ -80,6 +83,8 @@ Use this page to keep a list of places you'd like to work. Companies you've appl
 
 Categories are colored labels for companies and applications. Click the gear beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
 
+In a form, click a category to add it, and click it again to remove it.
+
 ## Dashboard
 
 ### Needs attention
@@ -87,6 +92,7 @@ Categories are colored labels for companies and applications. Click the gear bes
 This list appears when there's something to follow up on, and each item can be handled with one tap:
 
 - **Interviews from the past 30 days** that you haven't rated. Tap how it went.
+- **Jobs saved a week ago** that you haven't applied to. Tap **I applied** or **Not interested**.
 - **Open applications with nothing new for 14 days**, or whose reminder is due. Tap what happened (**Got a callback**, **Moved to** the next stage, **Rejected**, or **Ghosted**), or **Snooze a week** to be reminded later.
 
 Tapped the wrong thing? Click **Undo** in the message that appears for a few seconds.
@@ -97,7 +103,7 @@ The dashboard summarizes your search: total applications, callback and interview
 
 ## Restoring a backup
 
-1. Click **Import**.
+1. Open the account menu and choose **Import**.
 2. Choose the backup file and check the preview.
 3. Pick how to import:
    - **Merge** adds new applications and skips duplicates with the same company, role, and date.
@@ -107,4 +113,3 @@ The dashboard summarizes your search: total applications, callback and interview
 
 - **Sun, moon or monitor** switches between the Day, Night, and System themes. System follows your device's setting.
 - **Sign out** ends your session on this device. Do this on shared computers.
-- **Lightning bolt** shows performance details, which are mainly useful for troubleshooting.

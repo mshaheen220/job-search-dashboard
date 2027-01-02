@@ -90,15 +90,18 @@ export function validateJob(raw: unknown): Job {
     if (!company) throw new Error('Invalid job data: company is required');
     if (!role) throw new Error('Invalid job data: role is required');
 
+    const status = oneOf(raw.status, Object.values(JOB_STATUSES), JOB_STATUSES.APPLIED);
+    const isSaved = status === JOB_STATUSES.SAVED;
     const job: Job = {
         id: raw.id ? String(raw.id) : newId(),
         company,
         role,
-        status: oneOf(raw.status, Object.values(JOB_STATUSES), JOB_STATUSES.APPLIED),
+        status,
         priority: oneOf(raw.priority, Object.values(PRIORITY_TIERS), PRIORITY_TIERS.TIER_2),
-        progression: oneOf(raw.progression, Object.values(PROGRESSION_STAGES), PROGRESSION_STAGES.APPLICATION),
+        progression: isSaved ? PROGRESSION_STAGES.APPLICATION : oneOf(raw.progression, Object.values(PROGRESSION_STAGES), PROGRESSION_STAGES.APPLICATION),
         closeReason: oneOf(raw.closeReason, Object.values(CLOSE_REASONS), ''),
-        dateApplied: cleanDate(raw.dateApplied, todayString()),
+        // A job can be closed without ever applying.
+        dateApplied: isSaved ? '' : cleanDate(raw.dateApplied, status === JOB_STATUSES.CLOSED ? '' : todayString()),
         followUp: cleanDate(raw.followUp, ''),
         nextFollowUp: cleanDate(raw.nextFollowUp, ''),
         statusHistory: cleanHistory(raw.statusHistory),
