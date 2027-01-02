@@ -29,7 +29,7 @@ On a computer, you can fill in an application straight from a job page. Set it u
 
 Then open a job and click **Save job** in the bookmarks bar. A new application opens with what the page shows, such as the company, role, link, location, and salary. It starts with the status **Saved**, so change that to **Applied** if you've already applied. Check the details, then save. If you've already added that job, its details open instead.
 
-Categories that match the job's title or industry are chosen for you, and the industry is offered as a new category with a **+** in front. On LinkedIn, that works best if you scroll down to "About the company" first.
+Categories are chosen for you from the job's title and the company's industry, using your own or the ready-made ones. If none fit, the industry is offered as a new category with a **+** in front. On LinkedIn, that works best if you scroll down to "About the company" first.
 
 Some sites don't show everything in a way the button can read, so you may need to fill in the rest.
 
@@ -83,7 +83,7 @@ Use this page to keep a list of places you'd like to work. Companies you've appl
 
 Categories are colored labels for companies and applications. Click the gear beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
 
-In a form, click a category to add it, and click it again to remove it.
+In a form, click a category to add it, and click it again to remove it. Click **More categories** for ready-made ones, such as Software, Healthcare, and Finance. They join your own list once you use them.
 
 ## Dashboard
 

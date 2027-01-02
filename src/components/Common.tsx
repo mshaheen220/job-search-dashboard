@@ -3,6 +3,7 @@ import { cloneElement, Component, isValidElement, useId, useLayoutEffect, useRef
 import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { FIT_LEVELS, INTERVIEW_FORMATS, NO_CATEGORY } from '../lib/constants';
+import { CATEGORY_POOL } from '../lib/categories';
 import { getCategoryColor, getFitLevelLabel, getFitLevelValue, isVideoFormat, tint } from '../lib/labels';
 import type { CategoryColors } from '../types';
 
@@ -128,6 +129,11 @@ interface CategorySelectorProps {
 /** Given to new categories in turn, so that they start out looking different. */
 const NEW_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#84cc16'];
 
+/** Offers a category that isn't one of the person's own yet. */
+const NewCategoryButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
+    <button type="button" className="category-selector-btn" style={{ borderStyle: 'dashed' }} onClick={onClick}>+ {name}</button>
+);
+
 export const CategorySelector = ({ allCategories, selected: allSelected, categoryColors, suggestion, onChange, onCreate }: CategorySelectorProps) => {
     // "None" is what having no categories is called elsewhere, so it isn't something to choose.
     const options = allCategories.filter(c => c !== NO_CATEGORY);
@@ -136,6 +142,9 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
     const [newName, setNewName] = useState('');
     const [pickedColor, setPickedColor] = useState<string | null>(null);
     const { ref, expanded, showToggle, toggle } = useExpandable(options);
+    const pool = CATEGORY_POOL.filter(c => !options.includes(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+    // With none of their own to choose from, people start with the ready-made ones.
+    const [showPool, setShowPool] = useState(options.length === 0);
 
     const add = (name: string, color: string) => {
         if (!name) return;
@@ -154,11 +163,9 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                 <label className="mb-0">Categories</label>
                 {selected.length > 0 && <button type="button" onClick={() => onChange([])} className="clear-btn">Clear</button>}
             </div>
-            <p className="mb-2 text-sm text-(--text-secondary)">{options.length > 0 || suggestion ? 'Choose any that apply.' : 'Labels for grouping and filtering. Add your first one below.'}</p>
+            <p className="mb-2 text-sm text-(--text-secondary)">Choose any that apply.</p>
             <div ref={ref} className="category-selector-wrapper" style={{ maxHeight: expanded ? 'none' : '85px' }}>
-                {suggestion && !options.includes(suggestion) && (
-                    <button type="button" className="category-selector-btn" style={{ borderStyle: 'dashed' }} onClick={() => add(suggestion, nextColor)}>+ {suggestion}</button>
-                )}
+                {suggestion && !options.includes(suggestion) && <NewCategoryButton name={suggestion} onClick={() => add(suggestion, nextColor)} />}
                 {options.map(category => {
                     const isSelected = selected.includes(category);
                     const color = getCategoryColor(category, categoryColors);
@@ -169,10 +176,7 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                             onClick={() => onChange(isSelected ? selected.filter(c => c !== category) : [...selected, category])}
                             className="category-selector-btn"
                             aria-pressed={isSelected}
-                            style={{
-                                borderColor: color,
-                                ...(isSelected && { boxShadow: `inset 0 0 0 1px ${color}`, background: tint(color), color }),
-                            }}
+                            style={isSelected ? { borderColor: color, boxShadow: `inset 0 0 0 1px ${color}`, background: tint(color), color } : undefined}
                         >
                             <span className="category-selector-mark" aria-hidden="true" style={{ color }}>{isSelected ? '✓' : '●'}</span>
                             {category}
@@ -181,6 +185,12 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                 })}
             </div>
             {showToggle && <button type="button" onClick={toggle} className="show-more-btn-lg">{expanded ? 'Show less' : 'Show more'}</button>}
+            {pool.length > 0 && (
+                <>
+                    <button type="button" aria-expanded={showPool} onClick={() => setShowPool(!showPool)} className="show-more-btn-lg">{showPool ? 'Hide ready-made categories' : 'More categories'}</button>
+                    {showPool && <div className="mb-3 flex flex-wrap gap-2">{pool.map(({ name, color }) => <NewCategoryButton key={name} name={name} onClick={() => add(name, color)} />)}</div>}
+                </>
+            )}
             <div className="category-add-row">
                 <input type="text" aria-label="New category name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Create a new category..." className="flex-1"
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }} />

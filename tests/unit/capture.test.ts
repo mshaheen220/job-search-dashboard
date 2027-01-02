@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cleanJobUrl, findPay, matchCategories, parseCapture, readCapturedJob } from '../../src/lib/capture';
+import { cleanJobUrl, findPay, parseCapture, readCapturedJob } from '../../src/lib/capture';
 
 describe('cleanJobUrl', () => {
     test.each([
@@ -51,7 +51,7 @@ describe('parseCapture', () => {
     });
 });
 
-describe('categories', () => {
+describe('industry', () => {
     const industry = (about: string) => parseCapture({ url: 'https://www.linkedin.com/jobs/view/1/', title: '', about }).industry;
 
     test('reads the industry from LinkedIn', () => {
@@ -59,11 +59,5 @@ describe('categories', () => {
         expect(industry('About the company\nAcme\n12 followers\nTechnology, Information and Internet 10,001+ employees 9 on LinkedIn')).toBe('Technology, Information and Internet');
         expect(industry('About the company\nAcme\n1,234 followers\n11-50 employees')).toBe('');
         expect(industry('')).toBe('');
-    });
-
-    test('matches whole words only', () => {
-        const categories = ['AI', 'Design', 'Health Care', 'None', '!'];
-        expect(matchCategories({ role: 'AI Design Lead', industry: '' }, categories)).toEqual(['AI', 'Design']);
-        expect(matchCategories({ role: 'Retail Designer, None', industry: 'Hospitals and Health Care' }, categories)).toEqual(['Health Care']);
     });
 });

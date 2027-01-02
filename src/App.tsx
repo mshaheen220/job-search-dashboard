@@ -17,7 +17,8 @@ import { SaveJobSetup } from './components/SaveJobSetup';
 import { Toast } from './components/Toast';
 import * as appData from './lib/appData';
 import { withCallback, withClosed } from './lib/attention';
-import { cleanJobUrl, matchCategories, readCapturedJob } from './lib/capture';
+import { cleanJobUrl, readCapturedJob } from './lib/capture';
+import { inferCategories } from './lib/categories';
 import { readBrowserData } from './lib/browserData';
 import { launchConfetti } from './lib/confetti';
 import { CLOSE_REASONS, JOB_STATUSES, NO_CATEGORY } from './lib/constants';
@@ -51,13 +52,15 @@ function openCapturedJob(data: AppData): OpenModal | null {
     const company = names.find(name => name.toLowerCase() === captured.company.toLowerCase()) ?? captured.company;
     const missing = [!company && 'company', !captured.role && 'role'].filter(Boolean).join(' or ');
     const known = data.customCompanies[company];
+    const inferred = inferCategories(captured, Object.keys(appData.groupCompanies(data)), data.deletedCategories);
     return {
         kind: 'jobForm',
         job: {
             ...details, company, status: JOB_STATUSES.SAVED, dateApplied: '', fitLevel: known?.fitLevel ?? null,
-            categories: known?.categories.some(c => c !== NO_CATEGORY) ? known.categories : matchCategories(captured, Object.keys(appData.groupCompanies(data))),
+            categories: known?.categories.some(c => c !== NO_CATEGORY) ? known.categories : inferred,
         },
-        suggestedCategory: industry,
+        // Only worth offering when nothing else fits.
+        suggestedCategory: inferred.length === 0 ? industry : undefined,
         notice: missing ? `Couldn't find the ${missing} on that page. Please fill in what's missing.` : 'Filled in from the job page. If you have already applied, change the status to Applied.',
     };
 }

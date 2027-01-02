@@ -94,6 +94,7 @@ src/
     attention.ts         What the "Needs attention" list shows
     collectJob.ts        The "Save job" bookmark, which runs on other sites' job pages
     capture.ts           Works out the job's details from what the bookmark sent
+    categories.ts        Ready-made categories, and choosing them from a job's title and industry
     suggestions.ts       Suggestions from what was entered before
     constants.ts         Config, statuses, stages, and other fixed lists
 supabase/migrations/     Database tables and access rules
