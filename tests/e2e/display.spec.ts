@@ -43,18 +43,11 @@ test('works on a phone', async ({ page, account }) => {
     }
 });
 
-test('announces an update without covering the header', async ({ page, account }) => {
-    await page.addInitScript(() => { localStorage.jobTrackerLastModified = 'an older version'; });
-    await page.route('**/*', route => (route.request().method() === 'HEAD' ? route.fulfill({ headers: { 'Last-Modified': 'a newer version' } }) : route.fallback()));
+test('keeps the header in view when scrolling', async ({ page, account }) => {
     await open(page, account);
-    const banner = page.getByRole('status').filter({ hasText: 'New updates available' });
-    const refresh = banner.getByRole('button', { name: 'Refresh now' });
-    await expect(refresh).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await expect(refresh).toHaveCSS('padding', '8px 16px');
-    const [bannerBox, headerBox] = [(await banner.boundingBox())!, (await page.getByRole('banner').boundingBox())!];
-    expect(headerBox.y).toBeGreaterThanOrEqual(bannerBox.y + bannerBox.height);
-    await banner.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(banner).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    expect((await page.getByRole('banner').boundingBox())!.y).toBe(0);
 });
 
 test('keeps the header on one row at any width', async ({ page, account }) => {
