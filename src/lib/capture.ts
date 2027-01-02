@@ -1,4 +1,5 @@
 import type { Job } from '../types';
+import { NO_CATEGORY } from './constants';
 import { collectJob } from './collectJob';
 import type { Capture } from './collectJob';
 
@@ -7,7 +8,10 @@ const HASH = '#save-job=';
 /** The address of the "Save job" bookmark. */
 export const getBookmarkUrl = (appUrl: string) => `javascript:${encodeURIComponent(`(${collectJob.toString()})(${JSON.stringify(appUrl)})`)}`;
 
-export type CapturedJob = Pick<Job, 'company' | 'role' | 'url' | 'location' | 'salary' | 'contact'>;
+export type CapturedJob = Pick<Job, 'company' | 'role' | 'url' | 'location' | 'salary' | 'contact'> & {
+    /** Empty if the page doesn't say. */
+    industry: string;
+};
 
 type Obj = Record<string, unknown>;
 const obj = (value: unknown): Obj => (value && typeof value === 'object' ? value as Obj : {});
@@ -105,6 +109,23 @@ function readTitle(title: string, isLinkedIn: boolean): { role: string; company:
     return { role: groups?.role.trim() ?? '', company: groups?.company.trim() ?? '' };
 }
 
+function readIndustry(capture: Capture): string {
+    const posting = obj(capture.posting);
+    const listed = str(list(posting.industry)[0]);
+    if (listed) return listed.slice(0, 60);
+    // Such as "Software Development", then "1,001-5,000 employees" beside or below it.
+    const about = typeof capture.about === 'string' ? capture.about : '';
+    const industry = /([A-Z][A-Za-z,&/ -]*[A-Za-z])[\s·•]+\d[\d,]*(?:-\d[\d,]*|\+)?\s+employees/.exec(about)?.[1] ?? '';
+    return /followers$/i.test(industry) ? '' : str(industry).slice(0, 60);
+}
+
+/** The person's own categories that a job seems to belong to, going by its title and industry. */
+export function matchCategories(job: Pick<CapturedJob, 'role' | 'industry'>, categories: string[]): string[] {
+    const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim()} `;
+    const about = [job.role, job.industry].map(words);
+    return categories.filter(category => category !== NO_CATEGORY && words(category).trim() && about.some(text => text.includes(words(category))));
+}
+
 export function parseCapture(capture: Capture): CapturedJob {
     const url = cleanJobUrl(capture.url);
     const isLinkedIn = url.startsWith('https://www.linkedin.com/');
@@ -118,6 +139,7 @@ export function parseCapture(capture: Capture): CapturedJob {
         location: card.location || posting.location || str(capture.place),
         salary: card.salary || posting.salary,
         contact: str(capture.contact),
+        industry: readIndustry(capture),
     };
 }
 

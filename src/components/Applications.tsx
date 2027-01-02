@@ -1,10 +1,10 @@
-import { Ban, Bookmark, Calendar, Eye, FileText, Pencil, Settings, Sheet, Trash2 } from 'lucide-react';
+import { Ban, Calendar, Eye, FileText, Pencil, Send, Settings, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { APP_CONFIG, CLOSE_REASONS, FIT_LEVELS, JOB_STATUSES, MS_PER_DAY, PRIORITIES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { getLastActivity, withClosed, withStatus } from '../lib/attention';
 import { formatDate, parseDate } from '../lib/dates';
 import { compareFitLevels, getFitLevelLabel } from '../lib/labels';
-import { measure } from '../lib/performance';
 import { salaryAmount } from '../lib/salary';
 import type { CategoryColors, Job, SortConfig } from '../types';
 import { CategoryList, ExternalLink, Input, PriorityBadge, StatusBadge, Tooltip } from './Common';
@@ -41,12 +41,16 @@ const UNSORTABLE: ColumnKey[] = ['categories', 'notes', 'resumeUrl', 'coverLette
 /** Columns whose values have a natural order that isn't alphabetical. */
 const VALUE_ORDER: Partial<Record<ColumnKey, string[]>> = { status: STATUSES, priority: PRIORITIES, progression: PROGRESSIONS };
 
+/** When the application was sent, or for a saved job, when it was saved. */
+const shownDate = (job: Job) => job.dateApplied || getLastActivity(job);
+
 function sortJobs(jobs: Job[], { key, direction }: SortConfig<ColumnKey>): Job[] {
     if (key === 'fitLevel') return [...jobs].sort((a, b) => compareFitLevels(a.fitLevel, b.fitLevel, direction));
     const order = VALUE_ORDER[key];
     const sign = direction === 'asc' ? 1 : -1;
     const text = (job: Job) => String(job[key]).toLowerCase();
     if (key === 'salary') return [...jobs].sort((a, b) => sign * (salaryAmount(a.salary) - salaryAmount(b.salary)));
+    if (key === 'dateApplied') return [...jobs].sort((a, b) => sign * shownDate(a).localeCompare(shownDate(b)));
     return [...jobs].sort((a, b) => {
         if (order) return sign * (order.indexOf(String(a[key])) - order.indexOf(String(b[key])));
         return sign * (text(a) < text(b) ? -1 : text(a) > text(b) ? 1 : 0);
@@ -87,14 +91,13 @@ interface ApplicationsProps {
     onEdit: (job: Job) => void;
     onView: (job: Job) => void;
     onReject: (job: Job) => void;
+    /** Saves a change made with one tap. The message describes it. */
+    onQuickChange: (job: Job, message: string) => void;
     onDelete: (job: Job) => void;
-    /** Opens the instructions for the "Save job" bookmark. */
-    onSetUpSaving: () => void;
-    onExport: () => void;
     onManageCategories: () => void;
 }
 
-export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd, onEdit, onView, onReject, onDelete, onSetUpSaving, onExport, onManageCategories }: ApplicationsProps) => {
+export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd, onEdit, onView, onReject, onQuickChange, onDelete, onManageCategories }: ApplicationsProps) => {
     const { search, company, sort } = filters;
     const [columns, setColumns] = useState(DEFAULT_COLUMNS);
     const [showColumnSelector, setShowColumnSelector] = useState(false);
@@ -104,8 +107,8 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
     const [priorities, setPriorities] = useState<string[]>([]);
     const [fitLevels, setFitLevels] = useState<string[]>([]);
 
-    const sortedJobs = useMemo(() => measure('sorting', () => sortJobs(jobs, sort)), [jobs, sort]);
-    const filteredJobs = useMemo(() => measure('filtering', () => {
+    const sortedJobs = useMemo(() => sortJobs(jobs, sort), [jobs, sort]);
+    const filteredJobs = useMemo(() => {
         const term = search.toLowerCase();
         return sortedJobs.filter(job => (!company || job.company === company)
             && (job.role.toLowerCase().includes(term) || job.company.toLowerCase().includes(term))
@@ -114,7 +117,7 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
             && (fitLevels.length === 0 || fitLevels.includes(getFitLevelLabel(job.fitLevel)))
             && (!dates.start || job.dateApplied >= dates.start)
             && (!dates.end || job.dateApplied <= dates.end));
-    }), [sortedJobs, search, company, statuses, priorities, fitLevels, dates]);
+    }, [sortedJobs, search, company, statuses, priorities, fitLevels, dates]);
 
     const activeFilters = [search, company, statuses.length, priorities.length, fitLevels.length, dates.start || dates.end].filter(Boolean).length;
     const clearFilters = () => {
@@ -153,10 +156,11 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
         categories: job => <CategoryList categories={job.categories} categoryColors={categoryColors} />,
         priority: job => <PriorityBadge priority={job.priority} />,
         fitLevel: job => getFitLevelLabel(job.fitLevel),
-        dateApplied: job => (job.dateApplied ? <div className="flex-center-gap"><AgeDot job={job} /> {formatDate(job.dateApplied)}</div> : '-'),
+        dateApplied: job => (job.dateApplied ? <div className="flex-center-gap"><AgeDot job={job} /> {formatDate(job.dateApplied)}</div>
+            : job.status === JOB_STATUSES.SAVED && shownDate(job) ? <span className="text-(--text-tertiary)">Saved {formatDate(shownDate(job))}</span> : '-'),
         salary: job => job.salary || '-',
         closeReason: job => job.closeReason || '-',
-        progression: job => job.progression,
+        progression: job => (job.status === JOB_STATUSES.SAVED ? '-' : job.progression),
         followUp: job => formatDate(job.followUp) || '-',
         notes: job => job.notes || '-',
         resumeUrl: job => (job.resumeUrl ? <ExternalLink href={job.resumeUrl}><FileText />&nbsp;View</ExternalLink> : '-'),
@@ -169,7 +173,7 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
         <div>
             <div className="page-header">
                 <div className="page-title-group"><h1 className="page-title">Applications</h1><span className="text-tertiary-sm">{filteredJobs.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'application' : 'applications'}` : `${filteredJobs.length} of ${jobs.length}`}</span></div>
-                <div className="page-controls"><button className="btn btn-secondary max-md:hidden!" onClick={onSetUpSaving}><Bookmark /> Save from LinkedIn</button><button className="btn btn-secondary" onClick={onExport}><Sheet /> Export CSV</button><button className="btn" onClick={onAdd}>Add application</button></div>
+                <div className="page-controls"><button className="btn" onClick={onAdd}>Add application</button></div>
             </div>
             <div className="action-bar mt-4">
                 <div className="filters-section" style={{ flex: 1 }}>
@@ -233,7 +237,12 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
                                         <td>
                                             <div className="flex-gap">
                                                 <Tooltip text="Edit"><button className="icon-btn" onClick={() => onEdit(job)}><Pencil /></button></Tooltip>
-                                                <Tooltip text="Close as rejected today"><button className="icon-btn" onClick={() => quickReject(job)}><Ban /></button></Tooltip>
+                                                {job.status === JOB_STATUSES.SAVED ? (
+                                                    <>
+                                                        <Tooltip text="Mark as applied today"><button className="icon-btn" onClick={() => onQuickChange(withStatus(job, JOB_STATUSES.APPLIED), `${job.company} marked as applied`)}><Send /></button></Tooltip>
+                                                        <Tooltip text="Not interested"><button className="icon-btn" onClick={() => onQuickChange(withClosed(job, CLOSE_REASONS.NOT_PURSUED), `${job.company} closed as ${CLOSE_REASONS.NOT_PURSUED}`)}><Ban /></button></Tooltip>
+                                                    </>
+                                                ) : <Tooltip text="Close as rejected today"><button className="icon-btn" onClick={() => quickReject(job)}><Ban /></button></Tooltip>}
                                                 <Tooltip text="Delete"><button className="icon-btn danger" onClick={() => onDelete(job)}><Trash2 /></button></Tooltip>
                                             </div>
                                         </td>

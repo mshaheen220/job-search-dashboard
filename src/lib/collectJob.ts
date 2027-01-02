@@ -10,6 +10,8 @@ export interface Capture {
     site?: string;
     place?: string;
     contact?: string;
+    /** What LinkedIn says about the company, which includes its industry. */
+    about?: string;
 }
 
 /**
@@ -42,8 +44,8 @@ export function collectJob(appUrl: string) {
             const data = JSON.parse(script.textContent ?? '');
             const posting = [data, data['@graph']].flat().find(item => item && [item['@type']].flat().includes('JobPosting'));
             if (posting) {
-                const { title, hiringOrganization, jobLocation, jobLocationType, baseSalary } = posting;
-                capture.posting = { title, hiringOrganization: { name: hiringOrganization?.name ?? hiringOrganization }, jobLocation: [jobLocation].flat().slice(0, 5), jobLocationType, baseSalary };
+                const { title, hiringOrganization, jobLocation, jobLocationType, baseSalary, industry, occupationalCategory } = posting;
+                capture.posting = { title, hiringOrganization: { name: hiringOrganization?.name ?? hiringOrganization }, jobLocation: [jobLocation].flat().slice(0, 5), jobLocationType, baseSalary, industry, occupationalCategory };
                 break;
             }
         } catch { /* Not valid JSON. */ }
@@ -87,6 +89,12 @@ export function collectJob(appUrl: string) {
         for (let area = team?.parentElement, i = 0; area && i < 5; area = area.parentElement, i++) {
             const person = [...area.querySelectorAll('a[href*="/in/"]')].map(text).find(Boolean);
             if (person) { capture.contact = person.slice(0, 200); break; }
+        }
+        // Only on the page once the person has scrolled near it.
+        const size = /\d\+?\s+employees/;
+        const about = all('h2, h3, p, span').find(element => /^about the company$/i.test(text(element)));
+        for (let area = about?.parentElement, i = 0; area && i < 5 && !capture.about; area = area.parentElement, i++) {
+            if (size.test(text(area))) capture.about = text(area).slice(0, 600);
         }
     } else {
         capture.heading = firstText('h1');

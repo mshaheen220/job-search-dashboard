@@ -1,4 +1,4 @@
-import { dialog, expect, goTo, open, row, signIn, test } from './fixtures';
+import { chooseAccountItem, dialog, expect, goTo, open, row, signIn, test } from './fixtures';
 
 const oldJobs = (count: number) => Array.from({ length: count }, (_, i) => ({
     id: 1700000000000 + i, company: `Co ${i % 40}`, role: `Role ${i}`, status: 'Applied', priority: 'Tier 2', dateApplied: '2026-11-02', progression: 'Application', categories: [], interviews: [],
@@ -55,12 +55,12 @@ test('offers to import data saved by old versions, once', async ({ page, account
 test('restores a backup it made', async ({ page, account, dialogs }) => {
     await account.insertJobs([{ role: 'Engineer', notes: 'line 1\nline 2', fit_level: 3 }]);
     await open(page, account);
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), chooseAccountItem(page, 'Back up')]);
     await goTo(page, 'Applications');
     await row(page, 'Engineer').getByRole('button', { name: 'Delete' }).click();
     await expect.poll(() => account.rows('jobs')).toEqual([]);
 
-    await page.getByRole('navigation').getByRole('button', { name: 'Import' }).click();
+    await chooseAccountItem(page, 'Import');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog(page).getByText('Choose file').click()]);
     const path = test.info().outputPath('backup.json');
     await download.saveAs(path);

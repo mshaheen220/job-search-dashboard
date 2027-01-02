@@ -4,7 +4,6 @@ import { getClosureReasons, getDailyActivity, getMonthlyActivity, getMostRespons
 import type { ActivityPoint } from '../lib/analytics';
 import { STATUSES } from '../lib/constants';
 import { compareDates } from '../lib/dates';
-import { measure } from '../lib/performance';
 import type { Job } from '../types';
 import { ActivityChart, ChartCard, FunnelChart, PieChart } from './Charts';
 import { FormatIcon, StatusBadge } from './Common';
@@ -119,7 +118,7 @@ function getActivity(jobs: Job[], range: TimeRange): ActivityPoint[] {
 
 const Activity = ({ jobs }: { jobs: Job[] }) => {
     const [range, setRange] = useState<TimeRange>('all');
-    const activity = useMemo(() => measure('activity chart', () => getActivity(jobs, range)), [jobs, range]);
+    const activity = useMemo(() => getActivity(jobs, range), [jobs, range]);
     return (
         <ChartCard title="Applications & response activity">
             <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -167,12 +166,12 @@ interface DashboardProps extends InterviewHandlers {
 }
 
 export const Dashboard = ({ jobs, onViewJob, onQuickChange, ...handlers }: DashboardProps) => {
-    const { overview, pipeline, closures, progression } = useMemo(() => measure('analytics', () => ({
+    const { overview, pipeline, closures, progression } = useMemo(() => ({
         overview: getOverview(jobs),
         pipeline: getPipeline(jobs),
         closures: getClosureReasons(jobs),
         progression: getProgressionOfResponded(jobs),
-    })), [jobs]);
+    }), [jobs]);
 
     return (
         <div className="analytics-dashboard">

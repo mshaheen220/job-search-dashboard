@@ -16,12 +16,11 @@ import { AddInterview, QuickAdd } from './components/QuickAdd';
 import { SaveJobSetup } from './components/SaveJobSetup';
 import { Toast } from './components/Toast';
 import * as appData from './lib/appData';
-import { withCallback } from './lib/attention';
-import { cleanJobUrl, readCapturedJob } from './lib/capture';
+import { withCallback, withClosed } from './lib/attention';
+import { cleanJobUrl, matchCategories, readCapturedJob } from './lib/capture';
 import { readBrowserData } from './lib/browserData';
 import { launchConfetti } from './lib/confetti';
-import { CLOSE_REASONS, JOB_STATUSES } from './lib/constants';
-import { todayString } from './lib/dates';
+import { CLOSE_REASONS, JOB_STATUSES, NO_CATEGORY } from './lib/constants';
 import type { Sync } from './lib/db';
 import { downloadBackup, downloadCsv } from './lib/export';
 import { parseBackup } from './lib/validation';
@@ -32,7 +31,7 @@ const NEW_CATEGORY_COLOR = '#3b82f6';
 
 /** The window that is open over the page, if any. */
 type OpenModal =
-    | { kind: 'jobForm'; job?: Partial<Job>; interviewId?: string; notice?: string }
+    | { kind: 'jobForm'; job?: Partial<Job>; interviewId?: string; notice?: string; suggestedCategory?: string }
     | { kind: 'jobDetails'; jobId: string; notice?: string }
     | { kind: 'saveJobSetup' }
     | { kind: 'addInterview' }
@@ -47,13 +46,19 @@ function openCapturedJob(data: AppData): OpenModal | null {
     const existing = captured.url && data.jobs.find(job => cleanJobUrl(job.url) === captured.url);
     if (existing) return { kind: 'jobDetails', jobId: existing.id, notice: "You've already added this job." };
 
+    const { industry, ...details } = captured;
     const names = [...Object.keys(data.customCompanies), ...data.jobs.map(job => job.company)];
     const company = names.find(name => name.toLowerCase() === captured.company.toLowerCase()) ?? captured.company;
     const missing = [!company && 'company', !captured.role && 'role'].filter(Boolean).join(' or ');
+    const known = data.customCompanies[company];
     return {
         kind: 'jobForm',
-        job: { ...captured, company, fitLevel: data.customCompanies[company]?.fitLevel ?? null },
-        notice: missing ? `Couldn't find the ${missing} on that page. Please fill in what's missing.` : 'Filled in from the job page. Check the details, then save.',
+        job: {
+            ...details, company, status: JOB_STATUSES.SAVED, dateApplied: '', fitLevel: known?.fitLevel ?? null,
+            categories: known?.categories.some(c => c !== NO_CATEGORY) ? known.categories : matchCategories(captured, Object.keys(appData.groupCompanies(data))),
+        },
+        suggestedCategory: industry,
+        notice: missing ? `Couldn't find the ${missing} on that page. Please fill in what's missing.` : 'Filled in from the job page. If you have already applied, change the status to Applied.',
     };
 }
 
@@ -131,13 +136,13 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
             return next;
         });
     };
-    const rejectJob = (job: Job) => saveJob({ ...job, status: JOB_STATUSES.CLOSED, closeReason: CLOSE_REASONS.REJECTED, followUp: todayString() });
+    const rejectJob = (job: Job) => saveJob(withClosed(job, CLOSE_REASONS.REJECTED));
     const quickChange = (job: Job, message: string) => {
         const before = jobs.find(j => j.id === job.id);
         if (before && saveJob(job)) setUndo({ job: before, message });
     };
     const addInterview = (job: Job, interview: Interview) => {
-        const updated = job.status === JOB_STATUSES.APPLIED ? withCallback(job) : job;
+        const updated = job.status === JOB_STATUSES.IN_PROGRESS ? job : withCallback(job);
         quickChange({ ...updated, interviews: [...job.interviews, interview] }, `${job.company} interview added`);
         closeModal();
     };
@@ -189,7 +194,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                 // Start with the company's categories when the application has none of its own.
                 const companyCategories = data.customCompanies[modal.job?.company ?? '']?.categories ?? [];
                 const job = modal.job && { ...modal.job, categories: modal.job.categories?.length ? modal.job.categories : companyCategories };
-                return <JobForm job={job} jobs={jobs} knownCompanies={Object.values(data.customCompanies)} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal} notice={modal.notice}
+                return <JobForm job={job} jobs={jobs} knownCompanies={Object.values(data.customCompanies)} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} suggestedCategory={modal.suggestedCategory} onClose={closeModal} notice={modal.notice}
                     onSave={draft => { if (saveJob(draft)) closeModal(); }} />;
             }
             case 'jobDetails': {
@@ -218,7 +223,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
 
     return (
         <div className="app">
-            <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} lastBackupTime={data.lastBackupTime}
+            <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} onExport={() => downloadCsv(jobs)} onSetUpSaving={() => setModal({ kind: 'saveJobSetup' })} lastBackupTime={data.lastBackupTime}
                 theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
             <main className="main">
                 {browserData && (
@@ -249,8 +254,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                         onView={job => setModal({ kind: 'jobDetails', jobId: job.id })}
                         onReject={rejectJob}
                         onDelete={deleteJob}
-                        onSetUpSaving={() => setModal({ kind: 'saveJobSetup' })}
-                        onExport={() => downloadCsv(jobs)}
+                        onQuickChange={quickChange}
                         onManageCategories={() => setModal({ kind: 'categories' })} />
                 )}
                 {view === 'interviews' && <Interviews jobs={jobs} initialCompany={interviewFocus.company} highlightId={interviewFocus.id} onEditInterview={editJob} />}

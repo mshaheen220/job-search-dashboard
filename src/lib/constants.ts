@@ -31,6 +31,7 @@ export const APP_CONFIG = {
         },
         ITEMS_PER_PAGE: 20,
         QUIET_AFTER_DAYS: 14,
+        SAVED_QUIET_AFTER_DAYS: 7,
         MIN_APPLICATIONS_FOR_COMPANY_STATS: 2,
     }, locals.APP_CONFIG),
 };
@@ -49,6 +50,8 @@ export const STORAGE_KEYS = {
 };
 
 export const JOB_STATUSES = merge({
+    /** Found, but not applied to yet. Has no application date. */
+    SAVED: 'Saved',
     APPLIED: 'Applied',
     IN_PROGRESS: 'In Progress',
     CLOSED: 'Closed',
@@ -60,6 +63,8 @@ export const CLOSE_REASONS = merge({
     REJECTED: 'Rejected',
     DECLINED_OFFER: 'Declined Offer',
     WITHDREW: 'Withdrew',
+    /** Saved, but never applied to. Left out of the dashboard's numbers. */
+    NOT_PURSUED: 'Not Pursued',
 }, locals.CLOSE_REASONS);
 
 export const PROGRESSION_STAGES = merge({

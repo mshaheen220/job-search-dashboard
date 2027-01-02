@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import pkg from '../../package.json' with { type: 'json' };
-import { Account, daysFromNow, dialog, expect, goTo, open, row, signIn, test } from './fixtures';
+import { Account, chooseAccountItem, daysFromNow, dialog, expect, goTo, open, row, signIn, test } from './fixtures';
 
 test('refuses a wrong password', async ({ page, account }) => {
     await page.goto('./');
@@ -99,7 +99,7 @@ test('closes an application as rejected in two clicks', async ({ page, account, 
 test('exports a spreadsheet', async ({ page, account }) => {
     await account.insertJobs([{ company: 'Yum! "Brands", Inc' }]);
     await open(page, account, 'Applications');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), chooseAccountItem(page, 'Export CSV')]);
     expect(await readFile(await download.path(), 'utf8')).toContain('"Yum! ""Brands"", Inc"');
 });
 
@@ -108,7 +108,7 @@ test('keeps accounts apart when switching', async ({ page, account }) => {
     await account.insertJobs([{}]);
     await open(page, account, 'Applications');
     await expect(page.getByText('1 application', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await chooseAccountItem(page, 'Sign out');
     await signIn(page, second);
     await goTo(page, 'Applications');
     await expect(page.getByText('0 applications', { exact: true })).toBeVisible();

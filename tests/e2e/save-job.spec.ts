@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
-import { dialog, expect, goTo, open, signIn, test } from './fixtures';
+import { chooseAccountItem, dialog, expect, open, signIn, test } from './fixtures';
 
 /** Gets the bookmark from the app, as a person would. */
 async function getBookmark(page: Page) {
-    await goTo(page, 'Applications');
-    await page.getByRole('button', { name: 'Save from LinkedIn' }).click();
+    await chooseAccountItem(page, 'Save job button');
     const href = await dialog(page).getByRole('link', { name: 'Save job' }).getAttribute('href');
     await dialog(page).getByRole('button', { name: 'Close' }).click();
     return decodeURIComponent(href!.replace('javascript:', ''));
@@ -51,7 +50,7 @@ for (const [name, [url, html]] of Object.entries(layouts)) {
         await expect(form.getByLabel('Contact name')).toHaveValue('Ann Lee');
         await expect(form.getByLabel('Fit Level')).toHaveValue('Great');
         await form.getByRole('button', { name: 'Save application' }).click();
-        await expect.poll(() => account.rows('jobs?select=company,role,categories')).toEqual([{ company: 'ACME', role: 'Senior Designer', categories: ['AI'] }]);
+        await expect.poll(() => account.rows('jobs?select=company,role,categories,status,date_applied')).toEqual([{ company: 'ACME', role: 'Senior Designer', categories: ['AI'], status: 'Saved', date_applied: null }]);
 
         // Reloading doesn't bring the form back, and saving the same job again shows the first one.
         await app.reload();
@@ -63,16 +62,22 @@ for (const [name, [url, html]] of Object.entries(layouts)) {
 }
 
 test('saves from a careers site, signing in first', async ({ page, account, browser }) => {
+    await account.insert('user_settings', [{ custom_categories: { Growth: [], Design: [] } }]);
     await open(page, account);
     const bookmark = await getBookmark(page);
     const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
-    const posting = { '@type': 'JobPosting', title: 'Growth Lead', hiringOrganization: { name: 'Ramp' }, jobLocationType: 'TELECOMMUTE', baseSalary: { currency: 'USD', value: { minValue: 150000, maxValue: 180000, unitText: 'YEAR' } } };
+    const posting = { '@type': 'JobPosting', title: 'Growth Lead', hiringOrganization: { name: 'Ramp' }, jobLocationType: 'TELECOMMUTE', industry: 'Financial Services', baseSalary: { currency: 'USD', value: { minValue: 150000, maxValue: 180000, unitText: 'YEAR' } } };
     const app = await saveFrom(await context.newPage(), bookmark, 'https://jobs.example.com/ramp/1?utm_source=x', `<title>Jobs</title><script type="application/ld+json">${JSON.stringify(posting)}</script>`);
     await signIn(app, account);
     await expect(dialog(app).getByLabel('Company *')).toHaveValue('Ramp');
     await expect(dialog(app).getByLabel('Location')).toHaveValue('Remote');
     await expect(dialog(app).getByLabel('Lowest salary')).toHaveValue('150');
     await expect(dialog(app).getByLabel('Job URL')).toHaveValue('https://jobs.example.com/ramp/1');
+    // It offers the industry as a category, and already picks ones that match the title.
+    await dialog(app).getByRole('button', { name: '+ Financial Services' }).click();
+    await expect(dialog(app).getByRole('button', { name: 'Financial Services' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog(app).getByRole('button', { name: 'Growth' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog(app).getByRole('button', { name: 'Design', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await context.close();
 });
 

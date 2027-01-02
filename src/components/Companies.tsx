@@ -71,13 +71,14 @@ export const Companies = ({ companies, jobs, hidden, categoryColors, onAdd, onEd
         for (const job of jobs) counts.set(job.company, (counts.get(job.company) ?? 0) + 1);
         return counts;
     }, [jobs]);
+    const appliedTo = new Set(jobs.filter(job => job.dateApplied).map(job => job.company));
     const countFor = (company: Company) => jobCounts.get(company.name) ?? 0;
 
     const unique = [...new Map(Object.values(companies).flat().map(c => [c.name, c])).values()];
     const filtered = unique.filter(company => (showHidden || !hidden.includes(company.name))
         && company.name.toLowerCase().includes(search.toLowerCase())
         && (categories.length === 0 || company.categories.some(c => categories.includes(c)))
-        && (applied === 'all' || (countFor(company) > 0) === (applied === 'applied'))
+        && (applied === 'all' || appliedTo.has(company.name) === (applied === 'applied'))
         && (fitLevels.length === 0 || fitLevels.includes(getFitLevelLabel(company.fitLevel))));
 
     const compare = (a: Company, b: Company) => {

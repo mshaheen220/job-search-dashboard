@@ -1,29 +1,12 @@
-import { FileUp, Menu, Monitor, Moon, Save, Sun, TriangleAlert, X, Zap } from 'lucide-react';
+import { Bookmark, CircleUser, FileUp, LogOut, Menu, Monitor, Moon, Save, Sheet, Sun, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { APP_CONFIG, MS_PER_DAY } from '../lib/constants';
+import { useState } from 'react';
+import { usePopover } from '../hooks/usePopover';
+import { APP_CONFIG } from '../lib/constants';
 import type { Sync } from '../lib/db';
-import { getTimings } from '../lib/performance';
 import type { Theme, View } from '../types';
 import { SaveStatus } from './Auth';
-import { GitHubIcon } from './Brands';
 import { Tooltip } from './Common';
-
-const PerformanceMonitor = () => {
-    const [timings, setTimings] = useState(getTimings);
-    useEffect(() => {
-        const interval = setInterval(() => setTimings(getTimings()), 2000);
-        return () => clearInterval(interval);
-    }, []);
-    return (
-        <div>
-            <div className="perf-header">Performance metrics</div>
-            {timings.map(({ operation, calls, avg, min, max }) => (
-                <div key={operation} className="perf-op-row">{operation}: {avg} avg | min: {min} | max: {max} | calls: {calls}</div>
-            ))}
-        </div>
-    );
-};
 
 const THEMES: Record<Theme, { label: string; Icon: LucideIcon; next: Theme }> = {
     light: { label: 'Day', Icon: Sun, next: 'dark' },
@@ -43,6 +26,9 @@ interface HeaderProps {
     onViewChange: (view: View) => void;
     onBackup: () => void;
     onImport: () => void;
+    onExport: () => void;
+    /** Opens the instructions for the "Save job" bookmark. */
+    onSetUpSaving: () => void;
     lastBackupTime: Date | null;
     theme: Theme;
     setTheme: (theme: Theme) => void;
@@ -51,38 +37,54 @@ interface HeaderProps {
     onSignOut: () => void;
 }
 
-export const Header = ({ view, onViewChange, onBackup, onImport, lastBackupTime, theme, setTheme, sync, email, onSignOut }: HeaderProps) => {
-    const [showPerf, setShowPerf] = useState(false);
+/** The things that are only needed now and then. */
+const AccountMenu = ({ onBackup, onImport, onExport, onSetUpSaving, lastBackupTime, email, onSignOut, onChoose }: Pick<HeaderProps, 'onBackup' | 'onImport' | 'onExport' | 'onSetUpSaving' | 'lastBackupTime' | 'email' | 'onSignOut'> & { onChoose: () => void }) => {
+    const { ref, isOpen, setIsOpen } = usePopover();
+    const item = (label: string, Icon: LucideIcon, action: () => void, { detail = '', className = '' } = {}) => (
+        <button onClick={() => { setIsOpen(false); onChoose(); action(); }}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-3 py-2 text-left text-sm text-(--text-primary) hover:bg-(--bg-hover) ${className}`}>
+            <Icon className="shrink-0" /><span>{label}{detail && <span className="block text-xs text-(--text-tertiary)">{detail}</span>}</span>
+        </button>
+    );
+    return (
+        <div ref={ref} className="relative max-lg:ml-auto">
+            <button className="theme-toggle" aria-label="Account and data" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}><CircleUser /></button>
+            {isOpen && (
+                <div role="group" aria-label="Account and data" className="absolute top-full right-0 z-10 mt-2 w-64 rounded-xl border border-solid border-(--border-primary) bg-(--bg-elevated) p-2 shadow-lg">
+                    <div className="mb-1 truncate border-0 border-b border-solid border-(--border-secondary) px-3 pt-1 pb-3 text-xs text-(--text-secondary)" title={email}>{email}</div>
+                    {item('Save job button', Bookmark, onSetUpSaving, { detail: 'For LinkedIn and careers sites', className: 'max-md:hidden' })}
+                    {item('Export CSV', Sheet, onExport)}
+                    {item('Back up', Save, onBackup, { detail: lastBackupTime ? `Last backup: ${lastBackupTime.toLocaleDateString()}` : 'No backup yet' })}
+                    {item('Import', FileUp, onImport)}
+                    {item('Sign out', LogOut, onSignOut)}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export const Header = ({ view, onViewChange, theme, setTheme, sync, ...menu }: HeaderProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const { label, Icon: ThemeIcon, next } = THEMES[theme];
-    const needsBackup = !lastBackupTime || Date.now() - lastBackupTime.getTime() >= MS_PER_DAY;
-    const closeMenuAnd = (action: () => void) => () => { setIsMenuOpen(false); action(); };
 
     return (
-        <>
-            <header className="header">
-                <div className="header-content">
-                    <div className="logo"><div className="theme-toggle">🎯</div><span>{APP_CONFIG.APP_NAME}</span></div>
-                    <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu" aria-expanded={isMenuOpen}>{isMenuOpen ? <X /> : <Menu />}</button>
-                    <div className={`header-controls ${isMenuOpen ? 'show' : ''}`}>
-                        <nav className="nav">
-                            {VIEWS.map(item => (
-                                <button key={item.view} className={`nav-btn ${view === item.view ? 'active' : ''}`} aria-current={view === item.view ? 'page' : undefined} onClick={closeMenuAnd(() => onViewChange(item.view))}>{item.label}</button>
-                            ))}
-                            <Tooltip text={lastBackupTime ? `Last backup: ${lastBackupTime.toLocaleDateString()}` : 'No backup yet'}><button className={`nav-btn ${needsBackup ? 'warning' : ''}`} aria-label="Back up" onClick={closeMenuAnd(onBackup)}><Save /> Back up {needsBackup && <TriangleAlert />}</button></Tooltip>
-                            <button className="nav-btn" onClick={closeMenuAnd(onImport)}><FileUp /> Import</button>
-                        </nav>
-                        <div className="header-actions">
-                            <SaveStatus sync={sync} />
-                            {APP_CONFIG.URLS.GITHUB && <Tooltip text="View on GitHub"><button className="theme-toggle theme-toggle-icon" onClick={() => window.open(APP_CONFIG.URLS.GITHUB, '_blank', 'noopener')}><GitHubIcon width="22" height="22" /></button></Tooltip>}
-                            <Tooltip text="Toggle performance metrics"><button className="theme-toggle theme-toggle-icon" onClick={() => setShowPerf(!showPerf)}><Zap /></button></Tooltip>
-                            <Tooltip text={`Theme: ${label}. Switch to ${THEMES[next].label}`}><button className="theme-toggle" onClick={() => setTheme(next)}><ThemeIcon /></button></Tooltip>
-                            <Tooltip text={`Signed in as ${email}`}><button className="btn btn-secondary btn-sm btn-nowrap" aria-label="Sign out" onClick={closeMenuAnd(onSignOut)}>Sign out</button></Tooltip>
-                        </div>
+        <header className="header">
+            <div className="header-content">
+                <div className="logo"><div className="theme-toggle">🎯</div><span>{APP_CONFIG.APP_NAME}</span></div>
+                <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Toggle menu" aria-expanded={isMenuOpen}>{isMenuOpen ? <X /> : <Menu />}</button>
+                <div className={`header-controls ${isMenuOpen ? 'show' : ''}`}>
+                    <nav className="nav">
+                        {VIEWS.map(item => (
+                            <button key={item.view} className={`nav-btn ${view === item.view ? 'active' : ''}`} aria-current={view === item.view ? 'page' : undefined} onClick={() => { setIsMenuOpen(false); onViewChange(item.view); }}>{item.label}</button>
+                        ))}
+                    </nav>
+                    <div className="header-actions">
+                        <SaveStatus sync={sync} />
+                        <Tooltip text={`Theme: ${label}. Switch to ${THEMES[next].label}`}><button className="theme-toggle" onClick={() => setTheme(next)}><ThemeIcon /></button></Tooltip>
+                        <AccountMenu {...menu} onChoose={() => setIsMenuOpen(false)} />
                     </div>
                 </div>
-            </header>
-            {showPerf && <div className="perf-monitor-container"><PerformanceMonitor /></div>}
-        </>
+            </div>
+        </header>
     );
 };

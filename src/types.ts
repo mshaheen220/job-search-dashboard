@@ -35,12 +35,13 @@ export interface Job {
     priority: string;
     progression: string;
     closeReason: string;
+    /** Empty for jobs that haven't been applied to. */
     dateApplied: string;
     /** Shown in the app as the close date. */
     followUp: string;
     /** When to be reminded about the application. Empty means after a quiet spell. */
     nextFollowUp: string;
-    /** Oldest first. Applying isn't included, as `dateApplied` covers it. */
+    /** Oldest first. Applying is only included for jobs that were saved first; otherwise `dateApplied` covers it. */
     statusHistory: StatusChange[];
     url: string;
     resumeUrl: string;
