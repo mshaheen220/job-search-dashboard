@@ -24,7 +24,7 @@ interface JobDetailsProps {
 type TextField = { [K in keyof Job]: Job[K] extends string ? K : never }[keyof Job];
 
 export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterviews }: JobDetailsProps) => {
-    /** The unsaved copy while editing. */
+    /** The unsaved copy while editing. Without it, empty fields are left out. */
     const [draft, setDraft] = useState<Job | null>(null);
     const current = draft ?? job;
     const notesRef = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +42,7 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
         onChange: (e: { target: { value: string } }) => setDraft(prev => prev && { ...prev, [name]: e.target.value }),
     });
 
-    const text = (name: TextField, label: string, type = 'text') => <Input label={label} type={type} readOnly={!draft} className={draft ? '' : 'view-field'} {...bind(name)} />;
+    const text = (name: TextField, label: string, type = 'text') => (draft || job[name]) && <Input label={label} type={type} readOnly={!draft} className={draft ? '' : 'view-field'} {...bind(name)} />;
     const choice = (name: TextField, label: string, values: string[], emptyLabel?: string) => (draft
         ? <Select label={label} {...bind(name)}>{emptyLabel && <option value="">{emptyLabel}</option>}<Options values={values} /></Select>
         : text(name, label));
@@ -54,10 +54,10 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
     const isClosed = current.status === JOB_STATUSES.CLOSED;
     const link = (name: TextField, label: string) => (draft
         ? <Input label={label} type="url" {...bind(name)} />
-        : <div className="form-group"><label>{label}</label>{job[name] ? <div className="view-field job-url-display"><ExternalLink href={job[name]}>{job[name]}</ExternalLink></div> : <div className="view-field">-</div>}</div>);
+        : job[name] && <div className="form-group"><label>{label}</label><div className="view-field job-url-display"><ExternalLink href={job[name]}>{job[name]}</ExternalLink></div></div>);
 
     return (
-        <Modal title="Application details" onClose={onClose} maxWidth="700px">
+        <Modal title="Application details" onClose={onClose} maxWidth="700px" hasChanges={draft !== null && JSON.stringify(draft) !== JSON.stringify(job)}>
             <div className="modal-body">
                 {notice && <p role="status" className="mb-6 rounded-lg bg-(--bg-tertiary) px-4 py-3 text-sm">{notice}</p>}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
@@ -85,7 +85,7 @@ export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterview
                     </div>
                     {draft
                         ? <Field label="Notes">{id => <textarea id={id} ref={notesRef} className="notes-edit" {...bind('notes')} />}</Field>
-                        : <div className="form-group"><label>Notes</label><div className="view-field notes-view">{job.notes ? <Linkify text={job.notes} /> : '-'}</div></div>}
+                        : job.notes && <div className="form-group"><label>Notes</label><div className="view-field notes-view"><Linkify text={job.notes} /></div></div>}
                     {!draft && history.length > (job.dateApplied ? 1 : 0) && (
                         <div className="form-group">
                             <label>History</label>

@@ -40,6 +40,7 @@ export const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 export const STORAGE_KEYS = {
     THEME: 'jobTrackerTheme',
+    COLUMNS: 'jobTrackerColumns',
     // Written by versions before 3.0, which kept all data in the browser. Only read, to offer an import.
     JOBS: 'jobTrackerJobs',
     CUSTOM_COMPANIES: 'jobTrackerCustomCompanies',

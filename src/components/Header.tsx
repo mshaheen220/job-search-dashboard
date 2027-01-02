@@ -1,6 +1,7 @@
 import { Bookmark, CircleUser, FileUp, LogOut, Menu, Monitor, Moon, Save, Sheet, Sun, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { usePopover } from '../hooks/usePopover';
 import { APP_CONFIG } from '../lib/constants';
 import type { Sync } from '../lib/db';
@@ -35,6 +36,8 @@ interface HeaderProps {
     sync: Sync;
     email: string;
     onSignOut: () => void;
+    /** The button for adding things, when there is room for it. */
+    quickAdd?: ReactNode;
 }
 
 /** The things that are only needed now and then. */
@@ -63,7 +66,7 @@ const AccountMenu = ({ onBackup, onImport, onExport, onSetUpSaving, lastBackupTi
     );
 };
 
-export const Header = ({ view, onViewChange, theme, setTheme, sync, ...menu }: HeaderProps) => {
+export const Header = ({ view, onViewChange, theme, setTheme, sync, quickAdd, ...menu }: HeaderProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const { label, Icon: ThemeIcon, next } = THEMES[theme];
 
@@ -80,6 +83,7 @@ export const Header = ({ view, onViewChange, theme, setTheme, sync, ...menu }: H
                     </nav>
                     <div className="header-actions">
                         <SaveStatus sync={sync} />
+                        {quickAdd}
                         <Tooltip text={`Theme: ${label}. Switch to ${THEMES[next].label}`}><button className="theme-toggle" onClick={() => setTheme(next)}><ThemeIcon /></button></Tooltip>
                         <AccountMenu {...menu} onChoose={() => setIsMenuOpen(false)} />
                     </div>

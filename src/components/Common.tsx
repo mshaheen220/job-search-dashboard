@@ -107,7 +107,7 @@ export const CategoryList = ({ categories, categoryColors }: { categories: strin
             <div ref={ref} className="category-list-wrapper" style={{ maxHeight: expanded ? 'none' : '60px' }}>
                 {categories.map(category => {
                     const color = getCategoryColor(category, categoryColors);
-                    return <span key={category} className="category-pill" style={{ backgroundColor: tint(color), color, border: `1px solid ${color}` }}>{category}</span>;
+                    return <span key={category} className="category-pill" style={{ backgroundColor: tint(color), color: `color-mix(in srgb, ${color} 50%, var(--text-primary))`, border: `1px solid ${color}` }}>{category}</span>;
                 })}
             </div>
             {showToggle && <button onClick={toggle} className="show-more-btn">{expanded ? 'Show less' : 'Show more'}</button>}

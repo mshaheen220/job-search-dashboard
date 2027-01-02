@@ -10,17 +10,17 @@ This README covers setup, customization, and architecture.
 ## Features
 
 - **Accounts:** email and password login, with each person's data private to them and available on any device
-- **Quick add:** a button on every page for adding an application, interview, or company
+- **Quick add:** a button on every page, in the header or floating on small screens, for adding an application, interview, or company
 - **Save job bookmark:** fills in an application from a job page on LinkedIn or a careers site
 - **Paste a link:** looks up a job on Greenhouse, Lever, Ashby, SmartRecruiters, or Workable
 - **Needs attention:** quiet applications, due reminders, and interviews to rate, with one-tap actions and undo
 - **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
-- **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, reminders, status history, and CSV export
+- **Applications:** searchable, sortable, filterable table, by status, category, and more, with selectable columns that are remembered, age indicators, reminders, status history, and CSV export
 - **Companies:** target company list with categories, fit levels, bulk actions, and hiding
 - **Interviews:** upcoming and past rounds with interviewers, meeting links, notes, and sentiment
 - **Categories:** custom, color-coded, and shared by companies and applications
 - **Backup and import:** JSON backup, with merge or replace on import
-- **Day, night, and system themes**, and a responsive layout with a mobile menu
+- **Day, night, and system themes**, and a phone layout made for quick checks, with lists in place of tables
 
 ## Technology
 
@@ -86,7 +86,7 @@ src/
   index.css              Tailwind, theme variables, and styles
   components/            One file per page or window, plus shared controls in
                          Common.tsx, Table.tsx and Modal.tsx
-  hooks/                 Theme
+  hooks/                 Theme, screen size, and pop-up menus
   lib/
     appData.ts           Every change to a user's data, as functions without side effects
     db.ts                Loading and saving

@@ -1,6 +1,8 @@
 /** Filter and sort controls shared by the tables. */
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { useIsPhone } from '../hooks/useMediaQuery';
 import { usePopover } from '../hooks/usePopover';
 import type { SortConfig } from '../types';
 
@@ -57,3 +59,22 @@ export const sortIcon = (sort: SortConfig, key: string) => (sort.key !== key ? '
 /** The sort to use after a column heading is clicked. Clicking the current column reverses it. */
 export const nextSort = <Key extends string>(sort: SortConfig<Key>, key: Key, first: SortConfig['direction'] = 'asc'): SortConfig<Key> =>
     ({ key, direction: sort.key !== key ? first : sort.direction === 'asc' ? 'desc' : 'asc' });
+
+/** The search box and filters above a list. Phones only show the search until the filters are asked for. */
+export const FilterRow = ({ search, activeCount, onClear, children }: { search: ReactNode; activeCount: number; onClear: () => void; children: ReactNode }) => {
+    const isPhone = useIsPhone();
+    const [isOpen, setIsOpen] = useState(false);
+    return (
+        <div className="filters-row">
+            {search}
+            {isPhone && <button className="filter-select" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}><SlidersHorizontal /> Filters{activeCount > 0 && ` (${activeCount})`}</button>}
+            {(!isPhone || isOpen) && children}
+            {activeCount > 0 && <button onClick={onClear} className="clear-filters-btn">Clear all</button>}
+        </div>
+    );
+};
+
+/** An entry in the lists that replace tables on phones. */
+export const ListCard = ({ children }: { children: ReactNode }) => (
+    <li className="rounded-xl border border-solid border-(--border-primary) bg-(--bg-secondary) p-4">{children}</li>
+);

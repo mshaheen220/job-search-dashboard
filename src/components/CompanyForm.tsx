@@ -16,6 +16,7 @@ interface CompanyFormProps {
 export const CompanyForm = ({ company, allCategories, categoryColors, onSave, onClose }: CompanyFormProps) => {
     const [draft, setDraft] = useState<Company>(company ?? { name: '', url: '', categories: [], fitLevel: null });
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
+    const [initial] = useState(draft);
     const update = (changes: Partial<Company>) => setDraft(prev => ({ ...prev, ...changes }));
 
     const handleSubmit = (e: FormEvent) => {
@@ -25,7 +26,7 @@ export const CompanyForm = ({ company, allCategories, categoryColors, onSave, on
     };
 
     return (
-        <Modal title={company ? 'Edit company' : 'Add company'} onClose={onClose}>
+        <Modal title={company ? 'Edit company' : 'Add company'} onClose={onClose} hasChanges={JSON.stringify(draft) !== JSON.stringify(initial)}>
             <form onSubmit={handleSubmit}>
                 <div className="modal-body">
                     <Input label="Company name *" required placeholder="e.g., Acme Corp" value={draft.name} onChange={e => update({ name: e.target.value })} />

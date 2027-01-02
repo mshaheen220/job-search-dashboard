@@ -1,10 +1,11 @@
 import { CirclePlus, EyeOff, Lightbulb, Pencil, Settings } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FIT_LEVELS } from '../lib/constants';
+import { useIsPhone } from '../hooks/useMediaQuery';
+import { FIT_LEVELS, NO_CATEGORY } from '../lib/constants';
 import { compareFitLevels, getFitLevelLabel } from '../lib/labels';
 import type { CategoryColors, CompaniesByCategory, Company, Job, SortConfig } from '../types';
 import { CategoryList, ExternalLink, Tooltip } from './Common';
-import { Dropdown, MultiSelect, nextSort, SearchBox, sortIcon } from './Table';
+import { Dropdown, FilterRow, ListCard, MultiSelect, nextSort, SearchBox, sortIcon } from './Table';
 
 const APPLIED_FILTERS = { all: 'All companies', applied: 'Applied', 'not-applied': 'Not applied' };
 type AppliedFilter = keyof typeof APPLIED_FILTERS;
@@ -58,6 +59,7 @@ interface CompaniesProps {
 export const Companies = ({ companies, jobs, hidden, categoryColors, onAdd, onEdit, onAddJob, onViewJobs, onHide, onUnhide, onSetCategory, onManageCategories }: CompaniesProps) => {
     const [search, setSearch] = useState('');
     const [sort, setSort] = useState<SortConfig<SortKey>>({ key: 'company', direction: 'asc' });
+    const isPhone = useIsPhone();
     const [showHidden, setShowHidden] = useState(false);
     const [categories, setCategories] = useState<string[]>([]);
     const [fitLevels, setFitLevels] = useState<string[]>([]);
@@ -103,7 +105,7 @@ export const Companies = ({ companies, jobs, hidden, categoryColors, onAdd, onEd
         <div>
             <div className="page-header">
                 <div className="page-title-group"><h1 className="page-title">Target companies</h1><span className="text-tertiary-sm">{shown.length} {shown.length === 1 ? 'company' : 'companies'}</span>{selected.length > 0 && <span className="text-accent-sm font-medium ml-2">({selected.length} selected)</span>}</div>
-                <div className="page-controls"><label className="checkbox-label"><input type="checkbox" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} className="checkbox-input" />Show hidden ({hidden.length})</label><button className="btn" onClick={onAdd}>Add company</button></div>
+                <div className="page-controls"><label className="checkbox-label"><input type="checkbox" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} className="checkbox-input" />Show hidden ({hidden.length})</label>{!isPhone && <button className="btn" onClick={onAdd}>Add company</button>}</div>
             </div>
             {selected.length > 0 && (
                 <div className="bulk-actions-bar">
@@ -119,8 +121,9 @@ export const Companies = ({ companies, jobs, hidden, categoryColors, onAdd, onEd
                     onApply={category => { onSetCategory(selected, category); clearSelection(); }} />
             )}
             <div className="action-bar mb-8">
-                <div className="filters flex-1">
-                    <SearchBox placeholder="Search companies..." value={search} onChange={setSearch} />
+                <div className="flex-1">
+                    <FilterRow activeCount={[search, categories.length, fitLevels.length, applied !== 'all'].filter(Boolean).length} onClear={() => { setSearch(''); setCategories([]); setFitLevels([]); setApplied('all'); }}
+                        search={<SearchBox placeholder="Search companies..." value={search} onChange={setSearch} />}>
                     <MultiSelect allLabel="All categories" label="Categories" options={allCategories} selected={categories} onChange={setCategories}
                         action={close => <button onClick={() => { close(); onManageCategories(); }} title="Manage categories" aria-label="Manage categories" className="dropdown-action-btn w-9 flex-center justify-center mb-0"><Settings /></button>} />
                     <MultiSelect allLabel="All fit levels" label="Fit level" options={[FIT_LEVELS.HIGH, FIT_LEVELS.MEDIUM, FIT_LEVELS.LOW, FIT_LEVELS.UNSET].map(l => l.label)} selected={fitLevels} onChange={setFitLevels} />
@@ -131,11 +134,28 @@ export const Companies = ({ companies, jobs, hidden, categoryColors, onAdd, onEd
                             </label>
                         ))}
                     </Dropdown>
-                    {(search || categories.length > 0 || fitLevels.length > 0 || applied !== 'all') && <button onClick={() => { setSearch(''); setCategories([]); setFitLevels([]); setApplied('all'); }} className="clear-filters-btn">Clear all</button>}
+                    </FilterRow>
                 </div>
             </div>
             {shown.length === 0 ? (
                 <div className="empty-state"><div className="empty-state-icon">🔍</div><h3>No companies found</h3><p>Try adjusting your search</p></div>
+            ) : isPhone ? (
+                <ul className="flex list-none flex-col gap-3" aria-label="Companies">
+                    {shown.map(company => (
+                        <ListCard key={company.name}>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <strong><ExternalLink href={company.url}>{company.name} ↗</ExternalLink></strong>
+                                    <div className="mt-1 text-sm text-(--text-secondary)">
+                                        {[company.categories.filter(c => c !== NO_CATEGORY).join(', '), company.fitLevel && `${getFitLevelLabel(company.fitLevel)} fit`].filter(Boolean).join(' · ') || 'No category'}
+                                    </div>
+                                    {countFor(company) > 0 && <button onClick={() => onViewJobs(company.name)} className="btn-link mt-2 text-sm">{countFor(company)} {countFor(company) === 1 ? 'application' : 'applications'}</button>}
+                                </div>
+                                <button className="icon-btn" aria-label={`Edit ${company.name}`} onClick={() => onEdit(company)}><Pencil /></button>
+                            </div>
+                        </ListCard>
+                    ))}
+                </ul>
             ) : (
                 <div className="table-container">
                     <table className="table">

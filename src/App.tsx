@@ -15,6 +15,7 @@ import { JobForm } from './components/JobForm';
 import { AddInterview, QuickAdd } from './components/QuickAdd';
 import { SaveJobSetup } from './components/SaveJobSetup';
 import { Toast } from './components/Toast';
+import { useIsHeaderFolded } from './hooks/useMediaQuery';
 import * as appData from './lib/appData';
 import { withCallback, withClosed } from './lib/attention';
 import { readCapturedJob } from './lib/capture';
@@ -186,6 +187,13 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
     const openInterviews = (focus: { company?: string; id?: string }) => { setInterviewFocus(focus); setView('interviews'); closeModal(); };
     const changeView = (next: View) => { setInterviewFocus({}); setView(next); };
 
+    const isHeaderFolded = useIsHeaderFolded();
+    const quickAdd = {
+        onAddJob: () => setModal({ kind: 'jobForm' }),
+        onAddInterview: () => setModal({ kind: 'addInterview' }),
+        onAddCompany: () => setModal({ kind: 'companyForm' }),
+    };
+
     const renderModal = () => {
         switch (modal?.kind) {
             case 'jobForm': {
@@ -223,7 +231,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
     return (
         <div className="app">
             <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} onExport={() => downloadCsv(jobs)} onSetUpSaving={() => setModal({ kind: 'saveJobSetup' })} lastBackupTime={data.lastBackupTime}
-                theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
+                theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} quickAdd={!isHeaderFolded && <QuickAdd {...quickAdd} />} />
             <main className="main">
                 {browserData && (
                     <div className="notice" role="status">
@@ -258,7 +266,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                 )}
                 {view === 'interviews' && <Interviews jobs={jobs} initialCompany={interviewFocus.company} highlightId={interviewFocus.id} onEditInterview={editJob} />}
             </main>
-            <QuickAdd onAddJob={() => setModal({ kind: 'jobForm' })} onAddInterview={() => setModal({ kind: 'addInterview' })} onAddCompany={() => setModal({ kind: 'companyForm' })} />
+            {isHeaderFolded && <QuickAdd isFloating {...quickAdd} />}
             {undo && <Toast key={`${undo.job.id} ${undo.message}`} message={undo.message} onClose={closeToast}
                 onUndo={() => change(current => appData.restoreJob(current, undo.job))} />}
             {renderModal()}

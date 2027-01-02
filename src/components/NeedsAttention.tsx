@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useIsPhone } from '../hooks/useMediaQuery';
 import { getInterviewsToReview, getNextStage, getQuietJobs, withCallback, withClosed, withStatus } from '../lib/attention';
 import { CLOSE_REASONS, INTERVIEW_SENTIMENTS, JOB_STATUSES } from '../lib/constants';
 import { addDays, todayString } from '../lib/dates';
@@ -8,6 +9,7 @@ import type { Job } from '../types';
 import { StatusBadge } from './Common';
 
 const SHOWN_AT_FIRST = 5;
+const SHOWN_ON_PHONE = 3;
 
 interface NeedsAttentionProps {
     jobs: Job[];
@@ -37,6 +39,7 @@ const dayCount = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
 export const NeedsAttention = ({ jobs, onView, onChange }: NeedsAttentionProps) => {
     const [showAll, setShowAll] = useState(false);
+    const shownAtFirst = useIsPhone() ? SHOWN_ON_PHONE : SHOWN_AT_FIRST;
 
     const close = (job: Job, closeReason: string) =>
         onChange(withClosed(job, closeReason), `${job.company} closed as ${closeReason}`);
@@ -82,8 +85,8 @@ export const NeedsAttention = ({ jobs, onView, onChange }: NeedsAttentionProps) 
     return (
         <section className="insights-panel mt-0! mb-8" aria-label="Needs attention">
             <h3>Needs attention ({items.length})</h3>
-            <ul className="list-none">{showAll ? items : items.slice(0, SHOWN_AT_FIRST)}</ul>
-            {items.length > SHOWN_AT_FIRST && <button onClick={() => setShowAll(!showAll)} className="show-more-btn-lg mt-4!">{showAll ? 'Show less' : `Show all ${items.length}`}</button>}
+            <ul className="list-none">{showAll ? items : items.slice(0, shownAtFirst)}</ul>
+            {items.length > shownAtFirst && <button onClick={() => setShowAll(!showAll)} className="show-more-btn-lg mt-4!">{showAll ? 'Show less' : `Show all ${items.length}`}</button>}
         </section>
     );
 };

@@ -11,13 +11,26 @@ export const newInterview = (): Interview => ({
     id: newId(), type: INTERVIEW_TYPES[0], format: INTERVIEW_FORMATS.VIDEO_OTHER, sentiment: '', date: '', duration: 30, connectionDetails: '', interviewers: [], notes: '', round: 1,
 });
 
-export const InterviewForm = ({ interview, isNew, onSave, onCancel }: { interview: Interview; isNew: boolean; onSave: (interview: Interview) => void; onCancel: () => void }) => {
+interface InterviewFormProps {
+    interview: Interview;
+    isNew: boolean;
+    onSave: (interview: Interview) => void;
+    onCancel: () => void;
+    /** Told about unsaved changes as they are made, or null if there are none. */
+    onDraft: (draft: Interview | null) => void;
+}
+
+export const InterviewForm = ({ interview, isNew, onSave, onCancel, onDraft }: InterviewFormProps) => {
     const [draft, setDraft] = useState(interview);
     const [person, setPerson] = useState(NEW_INTERVIEWER);
     const update = (changes: Partial<Interview>) => setDraft(prev => ({ ...prev, ...changes }));
 
     // A name typed without pressing "Add Interviewer" still counts.
     const withPerson = person.name.trim() ? [...draft.interviewers, person] : draft.interviewers;
+    useEffect(() => {
+        const current = { ...draft, interviewers: person.name.trim() ? [...draft.interviewers, person] : draft.interviewers };
+        onDraft(JSON.stringify(current) === JSON.stringify(interview) ? null : current);
+    }, [draft, person, interview, onDraft]);
     const addInterviewer = () => { update({ interviewers: withPerson }); setPerson(NEW_INTERVIEWER); };
 
     const personField = (field: keyof Interviewer, type: string, label: string) => (
@@ -60,14 +73,20 @@ export const InterviewForm = ({ interview, isNew, onSave, onCancel }: { intervie
     );
 };
 
+/** Adds an interview, or replaces the earlier version of it. */
+export const withInterview = (interviews: Interview[], interview: Interview): Interview[] =>
+    (interviews.some(i => i.id === interview.id) ? interviews.map(i => (i.id === interview.id ? interview : i)) : [...interviews, interview]);
+
 interface InterviewManagerProps {
     interviews: Interview[];
     onChange: (interviews: Interview[]) => void;
+    /** Told about a round being edited, so it isn't lost if the person never presses "Add" or "Update". */
+    onDraft: (draft: Interview | null) => void;
     /** An interview to open for editing straight away. */
     initialInterviewId?: string;
 }
 
-export const InterviewManager = ({ interviews, onChange, initialInterviewId }: InterviewManagerProps) => {
+export const InterviewManager = ({ interviews, onChange, onDraft, initialInterviewId }: InterviewManagerProps) => {
     const [editing, setEditing] = useState<Interview | null>(() => interviews.find(i => i.id === initialInterviewId) ?? null);
     const formRef = useRef<HTMLDivElement>(null);
     const isNew = editing !== null && !interviews.some(i => i.id === editing.id);
@@ -76,13 +95,14 @@ export const InterviewManager = ({ interviews, onChange, initialInterviewId }: I
         if (initialInterviewId) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, [initialInterviewId]);
 
+    const stopEditing = () => { setEditing(null); onDraft(null); };
     const save = (interview: Interview) => {
-        onChange(isNew ? [...interviews, interview] : interviews.map(i => (i.id === interview.id ? interview : i)));
-        setEditing(null);
+        onChange(withInterview(interviews, interview));
+        stopEditing();
     };
     const remove = (id: string) => {
         onChange(interviews.filter(i => i.id !== id));
-        if (editing?.id === id) setEditing(null);
+        if (editing?.id === id) stopEditing();
     };
 
     return (
@@ -116,7 +136,7 @@ export const InterviewManager = ({ interviews, onChange, initialInterviewId }: I
                 </div>
             )}
 
-            {editing && <div ref={formRef} className="interview-form"><InterviewForm key={editing.id} interview={editing} isNew={isNew} onSave={save} onCancel={() => setEditing(null)} /></div>}
+            {editing && <div ref={formRef} className="interview-form"><InterviewForm key={editing.id} interview={editing} isNew={isNew} onSave={save} onCancel={stopEditing} onDraft={onDraft} /></div>}
         </div>
     );
 };
