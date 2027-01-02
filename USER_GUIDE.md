@@ -20,6 +20,19 @@ It's still worth clicking **Back up** now and then to download your own copy. Th
 
 The round **+** button in the bottom corner is on every page. Use it to add an application, an interview, or a company.
 
+### Saving a job from LinkedIn or a careers site
+
+On a computer, you can fill in an application straight from a job page. Set it up once:
+
+1. On the **Applications** page, click **Save from LinkedIn**.
+2. Drag the **Save job** button onto your browser's bookmarks bar.
+
+Then open a job and click **Save job** in the bookmarks bar. A new application opens with what the page shows, such as the company, role, link, location, and salary. Check it, then save. If you've already added that job, its details open instead.
+
+Some sites don't show everything in a way the button can read, so you may need to fill in the rest.
+
+### Help with typing
+
 Forms fill in what they can:
 
 - **Company, location, and contact** suggest what you've entered before. Choosing a company you already have fills in its categories and fit level.
