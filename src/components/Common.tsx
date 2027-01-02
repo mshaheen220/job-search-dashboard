@@ -169,10 +169,7 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                             onClick={() => onChange(isSelected ? selected.filter(c => c !== category) : [...selected, category])}
                             className="category-selector-btn"
                             aria-pressed={isSelected}
-                            style={{
-                                borderColor: color,
-                                ...(isSelected && { boxShadow: `inset 0 0 0 1px ${color}`, background: tint(color), color }),
-                            }}
+                            style={isSelected ? { borderColor: color, boxShadow: `inset 0 0 0 1px ${color}`, background: tint(color), color } : undefined}
                         >
                             <span className="category-selector-mark" aria-hidden="true" style={{ color }}>{isSelected ? '✓' : '●'}</span>
                             {category}

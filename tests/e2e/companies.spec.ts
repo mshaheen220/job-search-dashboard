@@ -45,13 +45,15 @@ test('changes the category of several companies at once', async ({ page, account
     await expect.poll(() => account.rows('companies?select=name,categories&order=name')).toEqual([{ name: 'Acme', categories: ['Remote'] }, { name: 'Beta', categories: ['Remote'] }]);
 });
 
-test('shows category colors before they are selected', async ({ page, account }) => {
+test('shows unselected categories in grey, with a dot in their color', async ({ page, account }) => {
     await open(page, account, 'Applications');
     await page.getByRole('button', { name: 'Add application' }).click();
     const button = dialog(page).getByRole('button', { name: 'AI' });
-    expect(await colorOf(button)).toBe('rgb(16, 185, 129)');
+    await expect(button).not.toHaveCSS('border-top-color', 'rgb(16, 185, 129)');
+    await expect(button.locator('span')).toHaveCSS('color', 'rgb(16, 185, 129)');
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(button).toHaveCSS('border-top-color', 'rgb(16, 185, 129)');
 
     await dialog(page).getByLabel('New category name').fill('Fresh');
     const swatch = dialog(page).getByLabel('Choose category color');
