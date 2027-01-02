@@ -129,30 +129,34 @@ interface CategorySelectorProps {
 /** Given to new categories in turn, so that they start out looking different. */
 const NEW_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#84cc16'];
 
-/** Offers a category that isn't one of the person's own yet. */
-const NewCategoryButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
-    <button type="button" className="category-selector-btn" style={{ borderStyle: 'dashed' }} onClick={onClick}>+ {name}</button>
-);
-
 export const CategorySelector = ({ allCategories, selected: allSelected, categoryColors, suggestion, onChange, onCreate }: CategorySelectorProps) => {
     // "None" is what having no categories is called elsewhere, so it isn't something to choose.
-    const options = allCategories.filter(c => c !== NO_CATEGORY);
+    const own = allCategories.filter(c => c !== NO_CATEGORY);
     const selected = allSelected.filter(c => c !== NO_CATEGORY);
-    const nextColor = NEW_COLORS[options.length % NEW_COLORS.length];
+    const nextColor = NEW_COLORS[own.length % NEW_COLORS.length];
+    const [suggestionColor] = useState(nextColor);
     const [newName, setNewName] = useState('');
     const [pickedColor, setPickedColor] = useState<string | null>(null);
-    const { ref, expanded, showToggle, toggle } = useExpandable(options);
-    const pool = CATEGORY_POOL.filter(c => !options.includes(c.name)).sort((a, b) => a.name.localeCompare(b.name));
     // With none of their own to choose from, people start with the ready-made ones.
-    const [showPool, setShowPool] = useState(options.length === 0);
+    const [showAll, setShowAll] = useState(own.length === 0);
+
+    // One list in a fixed order, so choosing a category never moves it or the others.
+    // Ones chosen for the person stay in it even if they are turned off.
+    const [chosenAtFirst] = useState(selected);
+    const usual = new Set([...own, ...chosenAtFirst, ...(suggestion ? [suggestion] : [])]);
+    const readyMade = CATEGORY_POOL.map(c => c.name);
+    const hasMore = readyMade.some(name => !usual.has(name));
+    const shown = [...new Set([...usual, ...(showAll ? readyMade : [])])].sort((a, b) => a.localeCompare(b));
+    const colorOf = (name: string) => (name === suggestion && !own.includes(name) ? suggestionColor : getCategoryColor(name, categoryColors));
 
     const add = (name: string, color: string) => {
         if (!name) return;
-        if (!options.includes(name)) onCreate(name, color);
+        if (!own.includes(name)) onCreate(name, color);
         if (!selected.includes(name)) onChange([...selected, name]);
     };
     const handleAdd = () => {
-        add(newName.trim(), pickedColor ?? nextColor);
+        const name = newName.trim();
+        add(name, pickedColor ?? CATEGORY_POOL.find(c => c.name === name)?.color ?? nextColor);
         setNewName('');
         setPickedColor(null);
     };
@@ -164,16 +168,15 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                 {selected.length > 0 && <button type="button" onClick={() => onChange([])} className="clear-btn">Clear</button>}
             </div>
             <p className="mb-2 text-sm text-(--text-secondary)">Choose any that apply.</p>
-            <div ref={ref} className="category-selector-wrapper" style={{ maxHeight: expanded ? 'none' : '85px' }}>
-                {suggestion && !options.includes(suggestion) && <NewCategoryButton name={suggestion} onClick={() => add(suggestion, nextColor)} />}
-                {options.map(category => {
+            <div className="category-selector-wrapper">
+                {shown.map(category => {
                     const isSelected = selected.includes(category);
-                    const color = getCategoryColor(category, categoryColors);
+                    const color = colorOf(category);
                     return (
                         <button
                             type="button"
                             key={category}
-                            onClick={() => onChange(isSelected ? selected.filter(c => c !== category) : [...selected, category])}
+                            onClick={() => (isSelected ? onChange(selected.filter(c => c !== category)) : add(category, color))}
                             className="category-selector-btn"
                             aria-pressed={isSelected}
                             style={isSelected ? { borderColor: color, boxShadow: `inset 0 0 0 1px ${color}`, background: tint(color), color } : undefined}
@@ -184,13 +187,7 @@ export const CategorySelector = ({ allCategories, selected: allSelected, categor
                     );
                 })}
             </div>
-            {showToggle && <button type="button" onClick={toggle} className="show-more-btn-lg">{expanded ? 'Show less' : 'Show more'}</button>}
-            {pool.length > 0 && (
-                <>
-                    <button type="button" aria-expanded={showPool} onClick={() => setShowPool(!showPool)} className="show-more-btn-lg">{showPool ? 'Hide ready-made categories' : 'More categories'}</button>
-                    {showPool && <div className="mb-3 flex flex-wrap gap-2">{pool.map(({ name, color }) => <NewCategoryButton key={name} name={name} onClick={() => add(name, color)} />)}</div>}
-                </>
-            )}
+            {hasMore && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="show-more-btn-lg">{showAll ? 'Fewer categories' : 'More categories'}</button>}
             <div className="category-add-row">
                 <input type="text" aria-label="New category name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Create a new category..." className="flex-1"
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }} />

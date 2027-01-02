@@ -70,8 +70,21 @@ test('offers ready-made categories', async ({ page }) => {
     await page.getByRole('button', { name: 'Add company' }).click();
     const form = dialog(page);
     // With no categories yet, the ready-made ones are already showing.
-    await form.getByRole('button', { name: '+ Healthcare' }).click();
-    await expect(form.getByRole('button', { name: 'Healthcare' })).toHaveAttribute('aria-pressed', 'true');
+    const pills = form.locator('.category-selector-btn');
+    const pill = form.getByRole('button', { name: 'Healthcare' });
+    const places = () => pills.evaluateAll(all => all.map(e => [e.textContent.slice(1), e.getBoundingClientRect().x, e.getBoundingClientRect().y]));
+    // The window slides in first.
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    const before = await places();
+    expect(before.length).toBeGreaterThan(20);
+    // Choosing one, or changing your mind, doesn't move anything.
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+    expect(await places()).toEqual(before);
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
+    expect(await places()).toEqual(before);
+    await pill.click();
     await form.getByLabel('Company name *').fill('Acme');
     await form.getByLabel('Careers page URL *').fill('https://a.com');
     await form.getByRole('button', { name: 'Add company' }).click();
@@ -81,9 +94,9 @@ test('offers ready-made categories', async ({ page }) => {
     // Afterwards they stay out of the way.
     await page.getByRole('button', { name: 'Add company' }).click();
     await expect(form.getByRole('button', { name: 'Healthcare' })).toBeVisible();
-    await expect(form.getByRole('button', { name: '+ Games' })).toBeHidden();
+    await expect(form.getByRole('button', { name: 'Games' })).toBeHidden();
     await form.getByRole('button', { name: 'More categories' }).click();
-    await expect(form.getByRole('button', { name: '+ Games' })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Games' })).toBeVisible();
 });
 
 test('hides and unhides a company', async ({ page, account }) => {

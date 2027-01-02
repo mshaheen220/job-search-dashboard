@@ -29,7 +29,7 @@ On a computer, you can fill in an application straight from a job page. Set it u
 
 Then open a job and click **Save job** in the bookmarks bar. A new application opens with what the page shows, such as the company, role, link, location, and salary. It starts with the status **Saved**, so change that to **Applied** if you've already applied. Check the details, then save. If you've already added that job, its details open instead.
 
-Categories are chosen for you from the job's title and the company's industry, using your own or the ready-made ones. If none fit, the industry is offered as a new category with a **+** in front. On LinkedIn, that works best if you scroll down to "About the company" first.
+Categories are chosen for you from the job's title and the company's industry, using your own or the ready-made ones. If none fit, the industry is offered as a new category. On LinkedIn, that works best if you scroll down to "About the company" first.
 
 Some sites don't show everything in a way the button can read, so you may need to fill in the rest.
 

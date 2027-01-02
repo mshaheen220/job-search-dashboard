@@ -1091,15 +1091,18 @@ body {
     }
 }
 
-/* Fixed width, so selecting a category doesn't shift the others. */
+/* Fixed size, so selecting a category doesn't shift the others. */
 .category-selector-mark {
-    display: inline-block;
     width: 1em;
+    height: 1em;
+    line-height: 1;
     margin-right: 0.3rem;
     text-align: center;
 }
 
 .category-selector-btn {
+    display: inline-flex;
+    align-items: center;
     padding: 0.25rem 0.75rem;
     border-radius: 12px;
     font-size: 0.85rem;
@@ -2025,7 +2028,9 @@ body {
     text-decoration: underline;
 }
 
+/* As tall as its Clear button, which isn't always there. */
 .category-selector-header {
+    min-height: 1.75rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
