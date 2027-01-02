@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import type { CapturedJob } from '../lib/capture';
 import { CLOSE_REASONS, JOB_STATUSES, NO_CATEGORY, PRIORITIES, PRIORITY_TIERS, PROGRESSION_STAGES, PROGRESSIONS, STATUSES } from '../lib/constants';
 import { withStatus } from '../lib/attention';
 import { todayString } from '../lib/dates';
+import { fillIn } from '../lib/fillIn';
 import { getSuggestions } from '../lib/suggestions';
 import type { CategoryColors, Company, Job, JobDraft } from '../types';
 import { CategorySelector, Field, FitLevelSelect, Input, Options, Select } from './Common';
 import { FollowUpField, SalaryField, SuggestInput } from './Fields';
+import { JobLinkField } from './JobLinkField';
 import { InterviewManager } from './InterviewManager';
 import { Modal } from './Modal';
 
@@ -23,16 +26,20 @@ interface JobFormProps {
     knownCompanies: Company[];
     allCategories: string[];
     categoryColors: CategoryColors;
+    /** Not chosen for a job automatically. */
+    deletedCategories: string[];
     /** A category to offer that may not exist yet. */
     suggestedCategory?: string;
     initialInterviewId?: string;
     /** Shown at the top of the form. */
     notice?: string;
+    /** Leaves the form to show an application that already exists. */
+    onViewJob: (job: Job) => void;
     onSave: (draft: JobDraft) => void;
     onClose: () => void;
 }
 
-export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, suggestedCategory, initialInterviewId, notice, onSave, onClose }: JobFormProps) => {
+export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, deletedCategories, suggestedCategory, initialInterviewId, notice, onViewJob, onSave, onClose }: JobFormProps) => {
     const [draft, setDraft] = useState<JobDraft>(() => ({ ...newJob(), ...job }));
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
     const isClosed = draft.status === JOB_STATUSES.CLOSED;
@@ -60,6 +67,26 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
         const known = companyNames.find(name => name.toLowerCase() === draft.company.trim().toLowerCase());
         if (known) update({ company: known });
     };
+    /** What the last link filled in. Another link may replace it, but not what the person typed. */
+    const [fromLink, setFromLink] = useState<Partial<JobDraft>>({});
+    const [offered, setOffered] = useState({ category: suggestedCategory, key: 0 });
+    const fillFromLink = (found: CapturedJob) => {
+        const { job: details, suggestedCategory: category } = fillIn(found, { jobs, companies: knownCompanies, categories: allCategories, deletedCategories });
+        const { categories, fitLevel, url, ...texts } = details;
+        setDraft(prev => {
+            const names = (Object.keys(texts) as (keyof typeof texts)[]).filter(name => !prev[name] || prev[name] === fromLink[name]);
+            return {
+                ...prev,
+                url,
+                ...Object.fromEntries(names.map(name => [name, texts[name]])),
+                ...(prev.categories.join() === filledIn.categories.join() && { categories }),
+                ...(prev.fitLevel === filledIn.fitLevel && { fitLevel }),
+            };
+        });
+        setFromLink(texts);
+        setFilledIn({ categories, fitLevel });
+        setOffered(({ key }) => ({ category, key: key + 1 }));
+    };
     const companyNames = [...new Set([...getSuggestions(jobs, 'company'), ...knownCompanies.map(c => c.name).sort()])];
 
     const handleSubmit = (e: FormEvent) => {
@@ -73,11 +100,11 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
             <form onSubmit={handleSubmit}>
                 <div className="modal-body">
                     {notice && <p role="status" className="mb-6 rounded-lg bg-(--bg-tertiary) px-4 py-3 text-sm">{notice}</p>}
+                    {job?.id ? <Input label="Job URL" type="url" {...field('url')} /> : <JobLinkField value={draft.url} onChange={url => update({ url })} jobs={jobs} onFound={fillFromLink} onViewJob={onViewJob} />}
                     <div className="form-row">
                         <SuggestInput label="Company *" required suggestions={companyNames} value={draft.company} onChange={e => changeCompany(e.target.value)} onBlur={matchCase} />
                         <Input label="Role title *" required {...field('role')} />
                     </div>
-                    <Input label="Job URL" type="url" {...field('url')} />
                     <div className="form-row">
                         <Input label="Resume URL" type="url" placeholder="Link to resume" {...field('resumeUrl')} />
                         <Input label="Cover letter URL" type="url" placeholder="Link to cover letter" {...field('coverLetterUrl')} />
@@ -87,9 +114,10 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
                         {draft.status !== JOB_STATUSES.SAVED && <Input label="Date applied" type="date" {...field('dateApplied')} />}
                     </div>
                     <CategorySelector
+                        key={offered.key}
                         allCategories={[...new Set([...allCategories, ...draft.categories, ...Object.keys(newCategoryColors)])].sort()}
                         selected={draft.categories}
-                        suggestion={suggestedCategory}
+                        suggestion={offered.category}
                         categoryColors={{ ...categoryColors, ...newCategoryColors }}
                         onChange={categories => update({ categories })}
                         onCreate={(name, color) => setNewCategoryColors(prev => ({ ...prev, [name]: color }))}

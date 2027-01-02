@@ -12,12 +12,12 @@ export type CapturedJob = Pick<Job, 'company' | 'role' | 'url' | 'location' | 's
     industry: string;
 };
 
-type Obj = Record<string, unknown>;
-const obj = (value: unknown): Obj => (value && typeof value === 'object' ? value as Obj : {});
+export type Obj = Record<string, unknown>;
+export const obj = (value: unknown): Obj => (value && typeof value === 'object' ? value as Obj : {});
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 
 /** One line of plain text. */
-const str = (value: unknown): string => {
+export const str = (value: unknown): string => {
     if (typeof value !== 'string') return '';
     const decoded = value.includes('&') ? new DOMParser().parseFromString(value.replaceAll('<', '&lt;'), 'text/html').body.textContent ?? '' : value;
     return decoded.trim().split('\n')[0].replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -41,7 +41,7 @@ export function cleanJobUrl(value: unknown): string {
 }
 
 /** Writes pay the way the salary picker does where it can, such as "$150k-$180k". */
-function formatPay(amounts: number[], isYearly: boolean, unit: string, currency = '$'): string {
+export function formatPay(amounts: number[], isYearly: boolean, unit: string, currency = '$'): string {
     const values = [...new Set(amounts.filter(n => n > 0))].slice(0, 2)
         .map(n => (isYearly ? `${currency}${Number((n / 1000).toFixed(1))}k` : `${currency}${n}`));
     return values.length ? values.join('-') + (isYearly || !unit ? '' : `/${unit}`) : '';

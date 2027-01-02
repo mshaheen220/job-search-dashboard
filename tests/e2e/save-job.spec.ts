@@ -40,7 +40,7 @@ for (const [name, [url, html]] of Object.entries(layouts)) {
         await open(page, account);
         const app = await saveFrom(page, await getBookmark(page), url, html);
         const form = dialog(app);
-        await expect(form.getByRole('status')).toContainText('Filled in from the job page');
+        await expect(form.getByText('Filled in from the job page')).toBeVisible();
         await expect(form.getByLabel('Company *')).toHaveValue('ACME');
         await expect(form.getByLabel('Role title *')).toHaveValue('Senior Designer');
         await expect(form.getByLabel('Job URL')).toHaveValue('https://www.linkedin.com/jobs/view/42/');
@@ -90,6 +90,6 @@ test('saves from a careers site, signing in first', async ({ page, account, brow
 test('says what it could not find', async ({ page, account }) => {
     await open(page, account);
     const app = await saveFrom(page, await getBookmark(page), 'https://example.com/about', '<h1>Designer</h1>');
-    await expect(dialog(app).getByRole('status')).toContainText("Couldn't find the company");
+    await expect(dialog(app).getByText("Couldn't find the company")).toBeVisible();
     await expect(dialog(app).getByLabel('Role title *')).toHaveValue('Designer');
 });
