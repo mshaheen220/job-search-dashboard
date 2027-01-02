@@ -73,11 +73,12 @@ test('saves from a careers site, signing in first', async ({ page, account, brow
     await expect(dialog(app).getByLabel('Location')).toHaveValue('Remote');
     await expect(dialog(app).getByLabel('Lowest salary')).toHaveValue('150');
     await expect(dialog(app).getByLabel('Job URL')).toHaveValue('https://jobs.example.com/ramp/1');
-    // It offers the industry as a category, and already picks ones that match the title.
-    await dialog(app).getByRole('button', { name: '+ Financial Services' }).click();
-    await expect(dialog(app).getByRole('button', { name: 'Financial Services' })).toHaveAttribute('aria-pressed', 'true');
+    // It picks the person's categories that match the title, and a ready-made one for the industry.
+    await expect(dialog(app).getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog(app).getByRole('button', { name: 'Growth' })).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog(app).getByRole('button', { name: 'Design', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await dialog(app).getByRole('button', { name: 'Save application' }).click();
+    await expect.poll(async () => Object.keys((await account.rows('user_settings?select=custom_categories'))[0].custom_categories as object).sort()).toEqual(['Design', 'Finance', 'Growth']);
     await context.close();
 });
 

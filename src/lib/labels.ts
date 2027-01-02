@@ -1,3 +1,4 @@
+import { CATEGORY_POOL } from './categories';
 import type { CategoryColors } from '../types';
 import { FIT_LEVELS, INTERVIEW_FORMATS, NO_CATEGORY } from './constants';
 
@@ -14,7 +15,7 @@ export function compareFitLevels(a: number | null, b: number | null, direction: 
 
 export function getCategoryColor(category: string, colors: CategoryColors): string {
     if (category === NO_CATEGORY) return '#6b7280';
-    return colors[category] || 'var(--accent-primary)';
+    return colors[category] || CATEGORY_POOL.find(c => c.name === category)?.color || 'var(--accent-primary)';
 }
 
 export const tint = (color: string) => (color.startsWith('#') ? `${color}20` : `color-mix(in srgb, ${color}, transparent 85%)`);

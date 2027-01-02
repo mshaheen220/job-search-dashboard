@@ -44,10 +44,10 @@ test('hides what does not apply to a saved job in the form', async ({ page, acco
     await expect(form.getByLabel('Date applied')).toHaveValue(daysFromNow(0));
     // Clear is only there when it would do something.
     await expect(form.getByRole('button', { name: 'Clear', exact: true })).toBeHidden();
-    await form.getByLabel('New category name').fill('AI');
+    await form.getByLabel('New category name').fill('Nearby');
     await form.getByRole('button', { name: 'Add', exact: true }).click();
     await form.getByRole('button', { name: 'Clear', exact: true }).first().click();
-    await expect(form.getByRole('button', { name: 'AI' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(form.getByRole('button', { name: 'Nearby' })).toHaveAttribute('aria-pressed', 'false');
     // The arrow has room beside it, in every list.
     for (const list of await form.locator('select').all()) {
         await expect(list).toHaveCSS('background-position', /12px/);

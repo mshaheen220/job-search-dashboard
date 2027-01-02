@@ -1,5 +1,4 @@
 import type { Job } from '../types';
-import { NO_CATEGORY } from './constants';
 import { collectJob } from './collectJob';
 import type { Capture } from './collectJob';
 
@@ -117,13 +116,6 @@ function readIndustry(capture: Capture): string {
     const about = typeof capture.about === 'string' ? capture.about : '';
     const industry = /([A-Z][A-Za-z,&/ -]*[A-Za-z])[\s·•]+\d[\d,]*(?:-\d[\d,]*|\+)?\s+employees/.exec(about)?.[1] ?? '';
     return /followers$/i.test(industry) ? '' : str(industry).slice(0, 60);
-}
-
-/** The person's own categories that a job seems to belong to, going by its title and industry. */
-export function matchCategories(job: Pick<CapturedJob, 'role' | 'industry'>, categories: string[]): string[] {
-    const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim()} `;
-    const about = [job.role, job.industry].map(words);
-    return categories.filter(category => category !== NO_CATEGORY && words(category).trim() && about.some(text => text.includes(words(category))));
 }
 
 export function parseCapture(capture: Capture): CapturedJob {

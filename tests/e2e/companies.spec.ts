@@ -1,4 +1,4 @@
-import { dialog, expect, goTo, open, row, test } from './fixtures';
+import { Account, dialog, expect, goTo, open, row, test } from './fixtures';
 
 const colorOf = (locator: import('@playwright/test').Locator) => locator.evaluate(e => getComputedStyle(e).borderTopColor);
 
@@ -62,6 +62,28 @@ test('shows unselected categories in grey, with a dot in their color', async ({ 
     await dialog(page).getByRole('button', { name: 'Add', exact: true }).click();
     await expect(dialog(page).getByRole('button', { name: 'Fresh' })).toHaveAttribute('aria-pressed', 'true');
     expect(await colorOf(dialog(page).getByRole('button', { name: 'Fresh' }))).toBe('rgb(255, 0, 0)');
+});
+
+test('offers ready-made categories', async ({ page }) => {
+    const newcomer = await Account.create();
+    await open(page, newcomer, 'Companies');
+    await page.getByRole('button', { name: 'Add company' }).click();
+    const form = dialog(page);
+    // With no categories yet, the ready-made ones are already showing.
+    await form.getByRole('button', { name: '+ Healthcare' }).click();
+    await expect(form.getByRole('button', { name: 'Healthcare' })).toHaveAttribute('aria-pressed', 'true');
+    await form.getByLabel('Company name *').fill('Acme');
+    await form.getByLabel('Careers page URL *').fill('https://a.com');
+    await form.getByRole('button', { name: 'Add company' }).click();
+    await expect.poll(() => newcomer.rows('companies?select=name,categories')).toEqual([{ name: 'Acme', categories: ['Healthcare'] }]);
+    expect(await newcomer.rows('user_settings?select=custom_categories,category_colors')).toEqual([{ custom_categories: { Healthcare: [] }, category_colors: { Healthcare: '#ec4899' } }]);
+
+    // Afterwards they stay out of the way.
+    await page.getByRole('button', { name: 'Add company' }).click();
+    await expect(form.getByRole('button', { name: 'Healthcare' })).toBeVisible();
+    await expect(form.getByRole('button', { name: '+ Games' })).toBeHidden();
+    await form.getByRole('button', { name: 'More categories' }).click();
+    await expect(form.getByRole('button', { name: '+ Games' })).toBeVisible();
 });
 
 test('hides and unhides a company', async ({ page, account }) => {
