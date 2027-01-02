@@ -15,7 +15,6 @@ import { JobForm } from './components/JobForm';
 import { AddInterview, QuickAdd } from './components/QuickAdd';
 import { SaveJobSetup } from './components/SaveJobSetup';
 import { Toast } from './components/Toast';
-import { UpdateBanner } from './components/UpdateBanner';
 import * as appData from './lib/appData';
 import { withCallback } from './lib/attention';
 import { cleanJobUrl, readCapturedJob } from './lib/capture';
@@ -219,12 +218,8 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
 
     return (
         <div className="app">
-            {/* Sticky together, so the banner sits above the header instead of covering it. */}
-            <div className="sticky top-0 z-[100]">
-                <UpdateBanner />
-                <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} lastBackupTime={data.lastBackupTime}
-                    theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
-            </div>
+            <Header view={view} onViewChange={changeView} onBackup={backUp} onImport={() => setModal({ kind: 'import' })} lastBackupTime={data.lastBackupTime}
+                theme={theme} setTheme={setTheme} sync={sync} email={email} onSignOut={onSignOut} />
             <main className="main">
                 {browserData && (
                     <div className="notice" role="status">

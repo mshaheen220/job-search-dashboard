@@ -108,4 +108,3 @@ The dashboard summarizes your search: total applications, callback and interview
 - **Sun, moon or monitor** switches between the Day, Night, and System themes. System follows your device's setting.
 - **Sign out** ends your session on this device. Do this on shared computers.
 - **Lightning bolt** shows performance details, which are mainly useful for troubleshooting.
-- **"New updates available"** means a newer version is ready. Click refresh to load it.

@@ -20,7 +20,6 @@ This README covers setup, customization, and architecture.
 - **Categories:** custom, color-coded, and shared by companies and applications
 - **Backup and import:** JSON backup, with merge or replace on import
 - **Day, night, and system themes**, and a responsive layout with a mobile menu
-- **Update banner** when a newer version has been deployed
 
 ## Technology
 
@@ -86,7 +85,7 @@ src/
   index.css              Tailwind, theme variables, and styles
   components/            One file per page or window, plus shared controls in
                          Common.tsx, Table.tsx and Modal.tsx
-  hooks/                 Theme, and checking for new versions
+  hooks/                 Theme
   lib/
     appData.ts           Every change to a user's data, as functions without side effects
     db.ts                Loading and saving
@@ -115,7 +114,7 @@ Every row belongs to a user, and row level security limits people to their own r
 
 **How saving works:** `App` keeps everything in React state. After a change, `Sync` in `src/lib/db.ts` compares the state with what was last stored and sends only the records that differ. The header shows the save status. Failed saves are retried, and a banner stays up until they succeed. If the same record is edited on two devices, the last save wins. An open page doesn't pick up changes from other devices until it is reloaded.
 
-**Still in the browser:** the theme and update-banner settings, plus the login session. Data from versions before 3.0 is also left in `localStorage`; the app offers to import it when an account is empty.
+**Still in the browser:** the theme setting and the login session. Data from versions before 3.0 is also left in `localStorage`; the app offers to import it when an account is empty.
 
 ### The "Save job" bookmark
 
