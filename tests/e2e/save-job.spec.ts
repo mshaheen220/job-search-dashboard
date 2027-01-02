@@ -74,7 +74,12 @@ test('saves from a careers site, signing in first', async ({ page, account, brow
     await expect(dialog(app).getByLabel('Lowest salary')).toHaveValue('150');
     await expect(dialog(app).getByLabel('Job URL')).toHaveValue('https://jobs.example.com/ramp/1');
     // It picks the person's categories that match the title, and a ready-made one for the industry.
-    await expect(dialog(app).getByRole('button', { name: 'Finance' })).toHaveAttribute('aria-pressed', 'true');
+    const finance = dialog(app).getByRole('button', { name: 'Finance' });
+    await expect(finance).toHaveAttribute('aria-pressed', 'true');
+    // Turned off, it stays there in case they change their mind.
+    await finance.click();
+    await expect(finance).toHaveAttribute('aria-pressed', 'false');
+    await finance.click();
     await expect(dialog(app).getByRole('button', { name: 'Growth' })).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog(app).getByRole('button', { name: 'Design', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await dialog(app).getByRole('button', { name: 'Save application' }).click();
