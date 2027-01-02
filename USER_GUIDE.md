@@ -20,6 +20,12 @@ It's still worth downloading your own copy now and then. Open the **account menu
 
 The round **+** button in the bottom corner is on every page. Use it to add an application, an interview, or a company.
 
+### Pasting a link
+
+Open a new application and paste a job's link into **Job URL**. If the job is on Greenhouse, Lever, Ashby, SmartRecruiters, or Workable, the form fills in what the site shows, such as the company, role, location, and salary. Many companies use one of these, even when the job appears on their own website.
+
+Anything you've typed yourself is left alone. If you've already added the job, you'll see a link to it instead. Links from LinkedIn and other sites can't be looked up, so use the **Save job** button described next.
+
 ### Saving a job from LinkedIn or a careers site
 
 On a computer, you can fill in an application straight from a job page. Set it up once:

@@ -12,6 +12,7 @@ This README covers setup, customization, and architecture.
 - **Accounts:** email and password login, with each person's data private to them and available on any device
 - **Quick add:** a button on every page for adding an application, interview, or company
 - **Save job bookmark:** fills in an application from a job page on LinkedIn or a careers site
+- **Paste a link:** looks up a job on Greenhouse, Lever, Ashby, SmartRecruiters, or Workable
 - **Needs attention:** quiet applications, due reminders, and interviews to rate, with one-tap actions and undo
 - **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
 - **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, reminders, status history, and CSV export
@@ -95,6 +96,8 @@ src/
     collectJob.ts        The "Save job" bookmark, which runs on other sites' job pages
     capture.ts           Works out the job's details from what the bookmark sent
     categories.ts        Ready-made categories, and choosing them from a job's title and industry
+    lookup.ts            Looks up a job from its link, using the job sites' public APIs
+    fillIn.ts            Adds what a person's own data says about a job found elsewhere
     suggestions.ts       Suggestions from what was entered before
     constants.ts         Config, statuses, stages, and other fixed lists
 supabase/migrations/     Database tables and access rules
@@ -122,6 +125,10 @@ Every row belongs to a user, and row level security limits people to their own r
 `collectJob` is turned into a `javascript:` link that people add to their bookmarks bar. On a job page it gathers text and any `JobPosting` structured data, then opens the app with that in the address after `#save-job=`. That part of an address isn't sent to the server. `parseCapture` works out the details, and nothing is stored until the person saves the form.
 
 Installed bookmarks don't update, so put fixes in `capture.ts` where possible. After changing `collectJob.ts`, people need to install the bookmark again. LinkedIn changes its pages often, so the tests use made-up pages and can't tell you when the real ones change.
+
+### Looking up links
+
+`lookup.ts` calls each job site's public API straight from the browser, so it only works for sites that allow requests from any web page. LinkedIn and Workday don't. Nothing about the person is sent, only the job's ID. To add a site, extend `parseJobLink` and `readers`.
 
 ### Setting up a Supabase project
 

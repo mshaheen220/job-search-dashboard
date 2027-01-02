@@ -19,12 +19,14 @@ export const SuggestInput = ({ suggestions, ...props }: ComponentProps<typeof In
 /** Picks a range in steps, or takes any text. */
 export const SalaryField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
     const range = parseSalary(value);
-    const [isExact, setIsExact] = useState(range === null);
+    const [wantsExact, setWantsExact] = useState(false);
+    // The lists can't show every amount, and one can be filled in from elsewhere at any time.
+    const isExact = wantsExact || range === null;
     const min = range?.min ?? null;
     const max = range?.max ?? null;
     const toggle = () => {
         if (isExact && !range) onChange('');
-        setIsExact(!isExact);
+        setWantsExact(!isExact);
     };
     const toNumber = (text: string) => (text ? Number(text) : null);
 
@@ -35,7 +37,7 @@ export const SalaryField = ({ value, onChange }: { value: string; onChange: (val
                 <button type="button" className="btn-text-action" onClick={toggle}>{isExact ? 'Pick a range' : 'Type exact amount'}</button>
             </div>
             {isExact ? (
-                <input type="text" aria-label="Salary" placeholder="e.g., $152,500 or $75/hr" value={value} onChange={e => onChange(e.target.value)} />
+                <input type="text" aria-label="Salary" placeholder="e.g., $152,500 or $75/hr" value={value} onChange={e => { setWantsExact(true); onChange(e.target.value); }} />
             ) : (
                 <div className="grid grid-cols-2 gap-2">
                     <select aria-label="Lowest salary" value={min ?? ''} onChange={e => {
