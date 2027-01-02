@@ -1,20 +1,25 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { CLOSE_REASONS, JOB_STATUSES, PRIORITIES, PRIORITY_TIERS, PROGRESSION_STAGES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { CLOSE_REASONS, JOB_STATUSES, NO_CATEGORY, PRIORITIES, PRIORITY_TIERS, PROGRESSION_STAGES, PROGRESSIONS, STATUSES } from '../lib/constants';
 import { todayString } from '../lib/dates';
-import type { CategoryColors, Job, JobDraft } from '../types';
+import { getSuggestions } from '../lib/suggestions';
+import type { CategoryColors, Company, Job, JobDraft } from '../types';
 import { CategorySelector, Field, FitLevelSelect, Input, Options, Select } from './Common';
+import { FollowUpField, SalaryField, SuggestInput } from './Fields';
 import { InterviewManager } from './InterviewManager';
 import { Modal } from './Modal';
 
 const newJob = (): JobDraft => ({
-    company: '', role: '', url: '', status: JOB_STATUSES.APPLIED, priority: PRIORITY_TIERS.TIER_2, salary: '', location: '', contact: '', notes: '', followUp: '', dateApplied: todayString(),
+    company: '', role: '', url: '', status: JOB_STATUSES.APPLIED, priority: PRIORITY_TIERS.TIER_2, salary: '', location: '', contact: '', notes: '', followUp: '', nextFollowUp: '', statusHistory: [], dateApplied: todayString(),
     closeReason: '', progression: PROGRESSION_STAGES.APPLICATION, resumeUrl: '', coverLetterUrl: '', fitLevel: null, categories: [], interviews: [],
 });
 
 interface JobFormProps {
     /** The application to edit, or details to start a new one with. */
     job?: Partial<Job>;
+    /** Used to suggest values. */
+    jobs: Job[];
+    knownCompanies: Company[];
     allCategories: string[];
     categoryColors: CategoryColors;
     initialInterviewId?: string;
@@ -22,7 +27,7 @@ interface JobFormProps {
     onClose: () => void;
 }
 
-export const JobForm = ({ job, allCategories, categoryColors, initialInterviewId, onSave, onClose }: JobFormProps) => {
+export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, initialInterviewId, onSave, onClose }: JobFormProps) => {
     const [draft, setDraft] = useState<JobDraft>(() => ({ ...newJob(), ...job }));
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
     const isClosed = draft.status === JOB_STATUSES.CLOSED;
@@ -32,6 +37,25 @@ export const JobForm = ({ job, allCategories, categoryColors, initialInterviewId
         value: String(draft[name] ?? ''),
         onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => update({ [name]: e.target.value }),
     });
+
+    /** Details filled in from a known company, which a different company may replace. */
+    const [filledIn, setFilledIn] = useState<Pick<JobDraft, 'categories' | 'fitLevel'>>({ categories: [], fitLevel: null });
+    const changeCompany = (name: string) => {
+        const known = knownCompanies.find(c => c.name.toLowerCase() === name.trim().toLowerCase());
+        const details = { categories: known?.categories.filter(c => c !== NO_CATEGORY) ?? [], fitLevel: known?.fitLevel ?? null };
+        const isUntouched = draft.categories.join() === filledIn.categories.join();
+        update({
+            company: name,
+            ...(isUntouched && { categories: details.categories }),
+            ...(draft.fitLevel === filledIn.fitLevel && { fitLevel: details.fitLevel }),
+        });
+        setFilledIn(details);
+    };
+    const matchCase = () => {
+        const known = companyNames.find(name => name.toLowerCase() === draft.company.trim().toLowerCase());
+        if (known) update({ company: known });
+    };
+    const companyNames = [...new Set([...getSuggestions(jobs, 'company'), ...knownCompanies.map(c => c.name).sort()])];
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -44,7 +68,7 @@ export const JobForm = ({ job, allCategories, categoryColors, initialInterviewId
             <form onSubmit={handleSubmit}>
                 <div className="modal-body">
                     <div className="form-row">
-                        <Input label="Company *" required {...field('company')} />
+                        <SuggestInput label="Company *" required suggestions={companyNames} value={draft.company} onChange={e => changeCompany(e.target.value)} onBlur={matchCase} />
                         <Input label="Role title *" required {...field('role')} />
                     </div>
                     <Input label="Job URL" type="url" {...field('url')} />
@@ -76,10 +100,13 @@ export const JobForm = ({ job, allCategories, categoryColors, initialInterviewId
                         </div>
                     )}
                     <div className="form-row">
-                        <Input label="Salary range" placeholder="e.g., $150k-$180k" {...field('salary')} />
-                        <Input label="Location" placeholder="Remote, Pittsburgh, etc." {...field('location')} />
+                        <SalaryField value={draft.salary} onChange={salary => update({ salary })} />
+                        <SuggestInput label="Location" placeholder="Remote, Pittsburgh, etc." suggestions={getSuggestions(jobs, 'location')} {...field('location')} />
                     </div>
-                    <Input label="Contact name" placeholder="Recruiter or hiring manager" {...field('contact')} />
+                    <div className="form-row">
+                        <SuggestInput label="Contact name" placeholder="Recruiter or hiring manager" suggestions={getSuggestions(jobs, 'contact')} {...field('contact')} />
+                        {!isClosed && <FollowUpField value={draft.nextFollowUp} onChange={nextFollowUp => update({ nextFollowUp })} />}
+                    </div>
                     <Field label="Notes">{id => <textarea id={id} placeholder="Interview notes, referral info, etc." {...field('notes')} />}</Field>
                 </div>
                 <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn">Save application</button></div>

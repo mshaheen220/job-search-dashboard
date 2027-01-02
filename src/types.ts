@@ -19,6 +19,13 @@ export interface Interview {
     round: number;
 }
 
+/** A change to an application's status or stage. */
+export interface StatusChange {
+    date: string;
+    status: string;
+    progression: string;
+}
+
 /** Dates are YYYY-MM-DD in the user's time zone, or empty. */
 export interface Job {
     id: string;
@@ -31,6 +38,10 @@ export interface Job {
     dateApplied: string;
     /** Shown in the app as the close date. */
     followUp: string;
+    /** When to be reminded about the application. Empty means after a quiet spell. */
+    nextFollowUp: string;
+    /** Oldest first. Applying isn't included, as `dateApplied` covers it. */
+    statusHistory: StatusChange[];
     url: string;
     resumeUrl: string;
     coverLetterUrl: string;

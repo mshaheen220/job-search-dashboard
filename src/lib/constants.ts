@@ -30,6 +30,7 @@ export const APP_CONFIG = {
             PERSONAL: 'http://www.michaelshaheen.com',
         },
         ITEMS_PER_PAGE: 20,
+        QUIET_AFTER_DAYS: 14,
         MIN_APPLICATIONS_FOR_COMPANY_STATS: 2,
     }, locals.APP_CONFIG),
 };

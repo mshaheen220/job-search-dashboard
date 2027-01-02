@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Applications } from './components/Applications';
 import type { JobFilters } from './components/Applications';
 import { CategoryManager } from './components/CategoryManager';
@@ -12,8 +12,11 @@ import type { ImportMode } from './components/ImportBackup';
 import { Interviews } from './components/Interviews';
 import { JobDetails } from './components/JobDetails';
 import { JobForm } from './components/JobForm';
+import { AddInterview, QuickAdd } from './components/QuickAdd';
+import { Toast } from './components/Toast';
 import { UpdateBanner } from './components/UpdateBanner';
 import * as appData from './lib/appData';
+import { withCallback } from './lib/attention';
 import { readBrowserData } from './lib/browserData';
 import { launchConfetti } from './lib/confetti';
 import { CLOSE_REASONS, JOB_STATUSES } from './lib/constants';
@@ -22,7 +25,7 @@ import type { Sync } from './lib/db';
 import { downloadBackup, downloadCsv } from './lib/export';
 import { parseBackup } from './lib/validation';
 import type { ParsedBackup } from './lib/validation';
-import type { AppData, Company, Job, JobDraft, Theme, View } from './types';
+import type { AppData, Company, Interview, Job, JobDraft, Theme, View } from './types';
 
 const NEW_CATEGORY_COLOR = '#3b82f6';
 
@@ -30,6 +33,7 @@ const NEW_CATEGORY_COLOR = '#3b82f6';
 type OpenModal =
     | { kind: 'jobForm'; job?: Partial<Job>; interviewId?: string }
     | { kind: 'jobDetails'; jobId: string }
+    | { kind: 'addInterview' }
     | { kind: 'companyForm'; company?: Company }
     | { kind: 'categories' }
     | { kind: 'import' };
@@ -57,6 +61,9 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
     const companies = useMemo(() => appData.groupCompanies(data), [data]);
     const allCategories = Object.keys(companies);
     const closeModal = () => setModal(null);
+    /** The last one-tap change, with the job as it was before. */
+    const [undo, setUndo] = useState<{ job: Job; message: string } | null>(null);
+    const closeToast = useCallback(() => setUndo(null), []);
 
     useEffect(() => {
         if (data !== initialData) sync.update(data);
@@ -81,6 +88,8 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
     const change = (apply: (current: AppData) => AppData): boolean => {
         try {
             setData(apply(data));
+            // An older undo would overwrite this change.
+            setUndo(null);
             return true;
         } catch (error) {
             console.error(error);
@@ -99,6 +108,15 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
         });
     };
     const rejectJob = (job: Job) => saveJob({ ...job, status: JOB_STATUSES.CLOSED, closeReason: CLOSE_REASONS.REJECTED, followUp: todayString() });
+    const quickChange = (job: Job, message: string) => {
+        const before = jobs.find(j => j.id === job.id);
+        if (before && saveJob(job)) setUndo({ job: before, message });
+    };
+    const addInterview = (job: Job, interview: Interview) => {
+        const updated = job.status === JOB_STATUSES.APPLIED ? withCallback(job) : job;
+        quickChange({ ...updated, interviews: [...job.interviews, interview] }, `${job.company} interview added`);
+        closeModal();
+    };
     const deleteJob = (job: Job) => {
         if (confirm('Are you sure you want to delete this job?')) change(current => appData.deleteJob(current, job.id));
     };
@@ -147,13 +165,15 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                 // Start with the company's categories when the application has none of its own.
                 const companyCategories = data.customCompanies[modal.job?.company ?? '']?.categories ?? [];
                 const job = modal.job && { ...modal.job, categories: modal.job.categories?.length ? modal.job.categories : companyCategories };
-                return <JobForm job={job} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal}
+                return <JobForm job={job} jobs={jobs} knownCompanies={Object.values(data.customCompanies)} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal}
                     onSave={draft => { if (saveJob(draft)) closeModal(); }} />;
             }
             case 'jobDetails': {
                 const job = jobs.find(j => j.id === modal.jobId);
-                return job && <JobDetails job={job} onSave={saveJob} onClose={closeModal} onViewInterviews={company => openInterviews({ company })} />;
+                return job && <JobDetails job={job} jobs={jobs} onSave={saveJob} onClose={closeModal} onViewInterviews={company => openInterviews({ company })} />;
             }
+            case 'addInterview':
+                return <AddInterview jobs={jobs} onSave={addInterview} onClose={closeModal} />;
             case 'companyForm': {
                 const { company } = modal;
                 return <CompanyForm company={company} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal}
@@ -188,7 +208,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                         </div>
                     </div>
                 )}
-                {view === 'dashboard' && <Dashboard jobs={jobs} onEditJob={editJob} onOpenInterview={(id, company) => openInterviews({ id, company })} />}
+                {view === 'dashboard' && <Dashboard jobs={jobs} onViewJob={job => setModal({ kind: 'jobDetails', jobId: job.id })} onQuickChange={quickChange} onEditJob={editJob} onOpenInterview={(id, company) => openInterviews({ id, company })} />}
                 {view === 'companies' && (
                     <Companies companies={companies} jobs={jobs} hidden={data.blockedCompanies} categoryColors={categoryColors}
                         onAdd={() => setModal({ kind: 'companyForm' })}
@@ -212,6 +232,9 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                 )}
                 {view === 'interviews' && <Interviews jobs={jobs} initialCompany={interviewFocus.company} highlightId={interviewFocus.id} onEditInterview={editJob} />}
             </main>
+            <QuickAdd onAddJob={() => setModal({ kind: 'jobForm' })} onAddInterview={() => setModal({ kind: 'addInterview' })} onAddCompany={() => setModal({ kind: 'companyForm' })} />
+            {undo && <Toast key={`${undo.job.id} ${undo.message}`} message={undo.message} onClose={closeToast}
+                onUndo={() => change(current => appData.restoreJob(current, undo.job))} />}
             {renderModal()}
             <Footer />
         </div>

@@ -8,6 +8,7 @@ import { measure } from '../lib/performance';
 import type { Job } from '../types';
 import { ActivityChart, ChartCard, FunnelChart, PieChart } from './Charts';
 import { FormatIcon, StatusBadge } from './Common';
+import { NeedsAttention } from './NeedsAttention';
 
 const headingStyle = { fontSize: '0.8rem', color: 'var(--text-tertiary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 } as const;
 const linkButtonStyle = { background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 'inherit', textAlign: 'left' } as const;
@@ -159,7 +160,13 @@ const Statuses = ({ jobs }: { jobs: Job[] }) => (
     </div>
 );
 
-export const Dashboard = ({ jobs, ...handlers }: { jobs: Job[] } & InterviewHandlers) => {
+interface DashboardProps extends InterviewHandlers {
+    jobs: Job[];
+    onViewJob: (job: Job) => void;
+    onQuickChange: (job: Job, message: string) => void;
+}
+
+export const Dashboard = ({ jobs, onViewJob, onQuickChange, ...handlers }: DashboardProps) => {
     const { overview, pipeline, closures, progression } = useMemo(() => measure('analytics', () => ({
         overview: getOverview(jobs),
         pipeline: getPipeline(jobs),
@@ -170,6 +177,7 @@ export const Dashboard = ({ jobs, ...handlers }: { jobs: Job[] } & InterviewHand
     return (
         <div className="analytics-dashboard">
             <KeyMetrics overview={overview} />
+            <NeedsAttention jobs={jobs} onView={onViewJob} onChange={onQuickChange} />
             <UpcomingInterviews jobs={jobs} {...handlers} />
             <div className="charts-section">
                 <div className="chart-large"><Activity jobs={jobs} /></div>

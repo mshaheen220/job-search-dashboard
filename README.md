@@ -10,8 +10,10 @@ This README covers setup, customization, and architecture.
 ## Features
 
 - **Accounts:** email and password login, with each person's data private to them and available on any device
+- **Quick add:** a button on every page for adding an application, interview, or company
+- **Needs attention:** quiet applications, due reminders, and interviews to rate, with one-tap actions and undo
 - **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
-- **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, and CSV export
+- **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, reminders, status history, and CSV export
 - **Companies:** target company list with categories, fit levels, bulk actions, and hiding
 - **Interviews:** upcoming and past rounds with interviewers, meeting links, notes, and sentiment
 - **Categories:** custom, color-coded, and shared by companies and applications
@@ -89,6 +91,8 @@ src/
     db.ts                Loading and saving
     validation.ts        Cleaning up records, and reading backups
     analytics.ts         Dashboard numbers
+    attention.ts         What the "Needs attention" list shows
+    suggestions.ts       Suggestions from what was entered before
     constants.ts         Config, statuses, stages, and other fixed lists
 supabase/migrations/     Database tables and access rules
 tests/unit, tests/e2e
@@ -100,7 +104,7 @@ Data is stored in Supabase, in three tables defined in `supabase/migrations`:
 
 | Table | Contents |
 |---|---|
-| `jobs` | Applications, with their interviews as JSON |
+| `jobs` | Applications, with their interviews and status history as JSON |
 | `companies` | Companies, keyed by name |
 | `user_settings` | One row per user: categories, colors, hidden companies, last backup |
 
@@ -135,6 +139,7 @@ Personal settings can live in two git-ignored files. They are picked up automati
 ```typescript
 export default {
     APP_CONFIG: {
+        QUIET_AFTER_DAYS: 10,   // when an application needs attention (default 14)
         AUTHOR_NAME: 'Your Name',
         URLS: {
             GITHUB: '',   // an empty string hides the link

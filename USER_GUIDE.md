@@ -16,12 +16,23 @@ Changes save automatically. The header shows **Saving...** and then **Saved**. I
 
 It's still worth clicking **Back up** now and then to download your own copy. The button turns red and shows a warning sign when your last backup is a day old or more.
 
+## Adding things quickly
+
+The round **+** button in the bottom corner is on every page. Use it to add an application, an interview, or a company.
+
+Forms fill in what they can:
+
+- **Company, location, and contact** suggest what you've entered before. Choosing a company you already have fills in its categories and fit level.
+- **Salary** is picked from two lists. Click **Type exact amount** for anything else, such as an hourly rate.
+
 ## Applications
 
 Click **Add application** and fill in at least the company and role. You can also record links to the job, resume, and cover letter, plus salary, location, contact, notes, categories, priority, and fit level.
 
 - **Status** is Applied, In Progress, or Closed. Closing an application asks for a reason: Ghosted, Rejected, Declined Offer, or Withdrew.
 - **Progression** shows how far you got: Application, Recruiter Screen, Partial Loop, Full Loop, or Offer. Moving forward earns you some confetti.
+- **Remind me on** sets a date to bring the application back to your attention. Use the **3 days**, **1 week**, and **2 weeks** buttons, or pick a date.
+- **History** in an application's details lists when its status or progression changed. It starts with changes made from version 3.2 on.
 - **Find things** with search, the status, priority, fit level, and date filters, or by clicking a column heading to sort.
 - **Columns** chooses which columns appear.
 - **Export CSV** downloads a spreadsheet of all your applications, whatever filters are on. To restore your data later, use a backup instead.
@@ -39,7 +50,7 @@ A colored dot beside the date marks applications that are new (under 36 hours), 
 
 ## Interviews
 
-Interviews belong to an application. Edit the application and click **+ Add Round** to enter the type, format, date, length, meeting link or phone number, interviewers, and notes. Afterwards, record how it went. Save the application to keep your changes.
+Interviews belong to an application. Click the round **+** button, then **Interview**, and choose the application. If its status was Applied, it moves to In Progress. You can also edit the application and click **+ Add Round**. Either way, you can enter the type, format, date, length, meeting link or phone number, interviewers, and notes. Afterwards, record how it went. When you're editing an application, save it to keep your changes.
 
 The **Interviews** page shows all rounds, split into Upcoming and Past, and can be filtered by company. Rounds without a date appear under Upcoming as "Date TBD". Today's and tomorrow's interviews are highlighted, and you can join a meeting or call from the card.
 
@@ -57,6 +68,17 @@ Use this page to keep a list of places you'd like to work. Companies you've appl
 Categories are colored labels for companies and applications. Click the gear beside the category heading to add, rename, recolor, or delete them. Companies left without a category move to "None".
 
 ## Dashboard
+
+### Needs attention
+
+This list appears when there's something to follow up on, and each item can be handled with one tap:
+
+- **Interviews from the past 30 days** that you haven't rated. Tap how it went.
+- **Open applications with nothing new for 14 days**, or whose reminder is due. Tap what happened (**Got a callback**, **Moved to** the next stage, **Rejected**, or **Ghosted**), or **Snooze a week** to be reminded later.
+
+Tapped the wrong thing? Click **Undo** in the message that appears for a few seconds.
+
+### Everything else
 
 The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. The activity chart shows days for **Past 30 days** and months for the longer ranges. Insights point out things like applications that have been waiting 60 days or more.
 

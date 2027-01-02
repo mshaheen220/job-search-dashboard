@@ -19,5 +19,10 @@ export function getCategoryColor(category: string, colors: CategoryColors): stri
 
 export const tint = (color: string) => (color.startsWith('#') ? `${color}20` : `color-mix(in srgb, ${color}, transparent 85%)`);
 
+const SENTIMENT_ICONS: [string, string][] = [
+    ['fantastic', '💯'], ['great', '🔥'], ['ok', '👍'], ['well', '👍'], ['neutral', '🤷'], ['poor', '👎'], ['terribl', '🤢'], ['bad', '🤢'],
+];
+export const getSentimentIcon = (sentiment: string) => SENTIMENT_ICONS.find(([word]) => sentiment.toLowerCase().includes(word))?.[1] ?? '';
+
 const VIDEO_FORMATS = [INTERVIEW_FORMATS.VIDEO_ZOOM, INTERVIEW_FORMATS.VIDEO_TEAMS, INTERVIEW_FORMATS.VIDEO_MEET, INTERVIEW_FORMATS.VIDEO_OTHER];
 export const isVideoFormat = (format: string) => VIDEO_FORMATS.includes(format);

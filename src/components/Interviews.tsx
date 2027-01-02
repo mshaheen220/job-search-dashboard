@@ -1,13 +1,9 @@
 import { Calendar, Mail, MapPin, Pencil, Phone, Video } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { compareDates } from '../lib/dates';
+import { getSentimentIcon } from '../lib/labels';
 import type { Interview, Job } from '../types';
 import { FormatIcon, Tooltip } from './Common';
-
-const SENTIMENT_ICONS: [string, string][] = [
-    ['fantastic', '💯'], ['great', '🔥'], ['ok', '👍'], ['well', '👍'], ['neutral', '🤷'], ['poor', '👎'], ['terribl', '🤢'], ['bad', '🤢'],
-];
-const getSentimentIcon = (sentiment: string) => SENTIMENT_ICONS.find(([word]) => sentiment.toLowerCase().includes(word))?.[1] ?? '';
 
 const isPhoneNumber = (text: string) => /^[+\d\s\-().]+$/.test(text) && text.replace(/\D/g, '').length >= 7;
 const endOf = (interview: Interview) => new Date(new Date(interview.date).getTime() + (interview.duration || 30) * 60000);

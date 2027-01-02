@@ -24,6 +24,7 @@ const CSV_COLUMNS: [string, (job: Job) => string][] = [
     ['Date applied', j => formatDate(j.dateApplied)],
     ['Close reason', j => j.closeReason],
     ['Close date', j => formatDate(j.followUp)],
+    ['Next follow-up', j => formatDate(j.nextFollowUp)],
     ['URL', j => j.url],
     ['Resume URL', j => j.resumeUrl],
     ['Cover letter URL', j => j.coverLetterUrl],

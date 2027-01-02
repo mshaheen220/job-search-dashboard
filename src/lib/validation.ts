@@ -1,4 +1,4 @@
-import type { BackupData, Company, Interview, Job } from '../types';
+import type { BackupData, Company, Interview, Job, StatusChange } from '../types';
 import { CLOSE_REASONS, INTERVIEW_FORMATS, JOB_STATUSES, NO_CATEGORY, PRIORITY_TIERS, PROGRESSION_STAGES } from './constants';
 import { todayString } from './dates';
 
@@ -73,6 +73,15 @@ function cleanInterview(raw: unknown): Interview {
     };
 }
 
+function cleanHistory(raw: unknown): StatusChange[] {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(isObject).map(change => ({
+        date: cleanDate(change.date, ''),
+        status: oneOf(change.status, Object.values(JOB_STATUSES), ''),
+        progression: oneOf(change.progression, Object.values(PROGRESSION_STAGES), ''),
+    })).filter(change => change.date && change.status);
+}
+
 /** Returns a complete job built from `raw`, or throws if it can't be one. */
 export function validateJob(raw: unknown): Job {
     if (!isObject(raw)) throw new Error('Invalid job data: must be an object');
@@ -91,6 +100,8 @@ export function validateJob(raw: unknown): Job {
         closeReason: oneOf(raw.closeReason, Object.values(CLOSE_REASONS), ''),
         dateApplied: cleanDate(raw.dateApplied, todayString()),
         followUp: cleanDate(raw.followUp, ''),
+        nextFollowUp: cleanDate(raw.nextFollowUp, ''),
+        statusHistory: cleanHistory(raw.statusHistory),
         url: cleanUrl(raw.url),
         resumeUrl: cleanUrl(raw.resumeUrl),
         coverLetterUrl: cleanUrl(raw.coverLetterUrl),

@@ -5,6 +5,7 @@ import { APP_CONFIG, CLOSE_REASONS, FIT_LEVELS, JOB_STATUSES, MS_PER_DAY, PRIORI
 import { formatDate, parseDate } from '../lib/dates';
 import { compareFitLevels, getFitLevelLabel } from '../lib/labels';
 import { measure } from '../lib/performance';
+import { salaryAmount } from '../lib/salary';
 import type { CategoryColors, Job, SortConfig } from '../types';
 import { CategoryList, ExternalLink, Input, PriorityBadge, StatusBadge, Tooltip } from './Common';
 import { MultiSelect, nextSort, SearchBox, sortIcon } from './Table';
@@ -45,6 +46,7 @@ function sortJobs(jobs: Job[], { key, direction }: SortConfig<ColumnKey>): Job[]
     const order = VALUE_ORDER[key];
     const sign = direction === 'asc' ? 1 : -1;
     const text = (job: Job) => String(job[key]).toLowerCase();
+    if (key === 'salary') return [...jobs].sort((a, b) => sign * (salaryAmount(a.salary) - salaryAmount(b.salary)));
     return [...jobs].sort((a, b) => {
         if (order) return sign * (order.indexOf(String(a[key])) - order.indexOf(String(b[key])));
         return sign * (text(a) < text(b) ? -1 : text(a) > text(b) ? 1 : 0);
