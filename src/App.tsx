@@ -13,10 +13,12 @@ import { Interviews } from './components/Interviews';
 import { JobDetails } from './components/JobDetails';
 import { JobForm } from './components/JobForm';
 import { AddInterview, QuickAdd } from './components/QuickAdd';
+import { SaveJobSetup } from './components/SaveJobSetup';
 import { Toast } from './components/Toast';
 import { UpdateBanner } from './components/UpdateBanner';
 import * as appData from './lib/appData';
 import { withCallback } from './lib/attention';
+import { cleanJobUrl, readCapturedJob } from './lib/capture';
 import { readBrowserData } from './lib/browserData';
 import { launchConfetti } from './lib/confetti';
 import { CLOSE_REASONS, JOB_STATUSES } from './lib/constants';
@@ -31,12 +33,30 @@ const NEW_CATEGORY_COLOR = '#3b82f6';
 
 /** The window that is open over the page, if any. */
 type OpenModal =
-    | { kind: 'jobForm'; job?: Partial<Job>; interviewId?: string }
-    | { kind: 'jobDetails'; jobId: string }
+    | { kind: 'jobForm'; job?: Partial<Job>; interviewId?: string; notice?: string }
+    | { kind: 'jobDetails'; jobId: string; notice?: string }
+    | { kind: 'saveJobSetup' }
     | { kind: 'addInterview' }
     | { kind: 'companyForm'; company?: Company }
     | { kind: 'categories' }
     | { kind: 'import' };
+
+/** Opens what the "Save job" bookmark sent: a new application, or the one that was already saved. */
+function openCapturedJob(data: AppData): OpenModal | null {
+    const captured = readCapturedJob(location.hash);
+    if (!captured) return null;
+    const existing = captured.url && data.jobs.find(job => cleanJobUrl(job.url) === captured.url);
+    if (existing) return { kind: 'jobDetails', jobId: existing.id, notice: "You've already added this job." };
+
+    const names = [...Object.keys(data.customCompanies), ...data.jobs.map(job => job.company)];
+    const company = names.find(name => name.toLowerCase() === captured.company.toLowerCase()) ?? captured.company;
+    const missing = [!company && 'company', !captured.role && 'role'].filter(Boolean).join(' or ');
+    return {
+        kind: 'jobForm',
+        job: { ...captured, company, fitLevel: data.customCompanies[company]?.fitLevel ?? null },
+        notice: missing ? `Couldn't find the ${missing} on that page. Please fill in what's missing.` : 'Filled in from the job page. Check the details, then save.',
+    };
+}
 
 interface AppProps {
     initialData: AppData;
@@ -50,7 +70,7 @@ interface AppProps {
 export function App({ initialData, sync, email, theme, setTheme, onSignOut }: AppProps) {
     const [data, setData] = useState(initialData);
     const [view, setView] = useState<View>('dashboard');
-    const [modal, setModal] = useState<OpenModal | null>(null);
+    const [modal, setModal] = useState<OpenModal | null>(() => openCapturedJob(initialData));
     const [interviewFocus, setInterviewFocus] = useState<{ company?: string; id?: string }>({});
     const [jobFilters, setJobFilters] = useState<JobFilters>({ search: '', company: '', sort: { key: 'dateApplied', direction: 'desc' } });
     // Offered only to an empty account, so it can't overwrite anything.
@@ -64,6 +84,11 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
     /** The last one-tap change, with the job as it was before. */
     const [undo, setUndo] = useState<{ job: Job; message: string } | null>(null);
     const closeToast = useCallback(() => setUndo(null), []);
+
+    // The captured job is open now, so reloading shouldn't open it again.
+    useEffect(() => {
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    }, []);
 
     useEffect(() => {
         if (data !== initialData) sync.update(data);
@@ -165,13 +190,15 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                 // Start with the company's categories when the application has none of its own.
                 const companyCategories = data.customCompanies[modal.job?.company ?? '']?.categories ?? [];
                 const job = modal.job && { ...modal.job, categories: modal.job.categories?.length ? modal.job.categories : companyCategories };
-                return <JobForm job={job} jobs={jobs} knownCompanies={Object.values(data.customCompanies)} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal}
+                return <JobForm job={job} jobs={jobs} knownCompanies={Object.values(data.customCompanies)} initialInterviewId={modal.interviewId} allCategories={allCategories} categoryColors={categoryColors} onClose={closeModal} notice={modal.notice}
                     onSave={draft => { if (saveJob(draft)) closeModal(); }} />;
             }
             case 'jobDetails': {
                 const job = jobs.find(j => j.id === modal.jobId);
-                return job && <JobDetails job={job} jobs={jobs} onSave={saveJob} onClose={closeModal} onViewInterviews={company => openInterviews({ company })} />;
+                return job && <JobDetails notice={modal.notice} job={job} jobs={jobs} onSave={saveJob} onClose={closeModal} onViewInterviews={company => openInterviews({ company })} />;
             }
+            case 'saveJobSetup':
+                return <SaveJobSetup onClose={closeModal} />;
             case 'addInterview':
                 return <AddInterview jobs={jobs} onSave={addInterview} onClose={closeModal} />;
             case 'companyForm': {
@@ -227,6 +254,7 @@ export function App({ initialData, sync, email, theme, setTheme, onSignOut }: Ap
                         onView={job => setModal({ kind: 'jobDetails', jobId: job.id })}
                         onReject={rejectJob}
                         onDelete={deleteJob}
+                        onSetUpSaving={() => setModal({ kind: 'saveJobSetup' })}
                         onExport={() => downloadCsv(jobs)}
                         onManageCategories={() => setModal({ kind: 'categories' })} />
                 )}

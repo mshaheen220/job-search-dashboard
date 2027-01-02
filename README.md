@@ -11,6 +11,7 @@ This README covers setup, customization, and architecture.
 
 - **Accounts:** email and password login, with each person's data private to them and available on any device
 - **Quick add:** a button on every page for adding an application, interview, or company
+- **Save job bookmark:** fills in an application from a job page on LinkedIn or a careers site
 - **Needs attention:** quiet applications, due reminders, and interviews to rate, with one-tap actions and undo
 - **Dashboard:** key metrics, upcoming interviews, activity and pipeline charts, closure reasons, and insights
 - **Applications:** searchable, sortable, filterable table with selectable columns, age indicators, reminders, status history, and CSV export
@@ -92,6 +93,8 @@ src/
     validation.ts        Cleaning up records, and reading backups
     analytics.ts         Dashboard numbers
     attention.ts         What the "Needs attention" list shows
+    collectJob.ts        The "Save job" bookmark, which runs on other sites' job pages
+    capture.ts           Works out the job's details from what the bookmark sent
     suggestions.ts       Suggestions from what was entered before
     constants.ts         Config, statuses, stages, and other fixed lists
 supabase/migrations/     Database tables and access rules
@@ -113,6 +116,12 @@ Every row belongs to a user, and row level security limits people to their own r
 **How saving works:** `App` keeps everything in React state. After a change, `Sync` in `src/lib/db.ts` compares the state with what was last stored and sends only the records that differ. The header shows the save status. Failed saves are retried, and a banner stays up until they succeed. If the same record is edited on two devices, the last save wins. An open page doesn't pick up changes from other devices until it is reloaded.
 
 **Still in the browser:** the theme and update-banner settings, plus the login session. Data from versions before 3.0 is also left in `localStorage`; the app offers to import it when an account is empty.
+
+### The "Save job" bookmark
+
+`collectJob` is turned into a `javascript:` link that people add to their bookmarks bar. On a job page it gathers text and any `JobPosting` structured data, then opens the app with that in the address after `#save-job=`. That part of an address isn't sent to the server. `parseCapture` works out the details, and nothing is stored until the person saves the form.
+
+Installed bookmarks don't update, so put fixes in `capture.ts` where possible. After changing `collectJob.ts`, people need to install the bookmark again. LinkedIn changes its pages often, so the tests use made-up pages and can't tell you when the real ones change.
 
 ### Setting up a Supabase project
 

@@ -23,11 +23,13 @@ interface JobFormProps {
     allCategories: string[];
     categoryColors: CategoryColors;
     initialInterviewId?: string;
+    /** Shown at the top of the form. */
+    notice?: string;
     onSave: (draft: JobDraft) => void;
     onClose: () => void;
 }
 
-export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, initialInterviewId, onSave, onClose }: JobFormProps) => {
+export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, initialInterviewId, notice, onSave, onClose }: JobFormProps) => {
     const [draft, setDraft] = useState<JobDraft>(() => ({ ...newJob(), ...job }));
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
     const isClosed = draft.status === JOB_STATUSES.CLOSED;
@@ -67,6 +69,7 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
         <Modal title={job?.id ? 'Edit application' : 'Add application'} onClose={onClose}>
             <form onSubmit={handleSubmit}>
                 <div className="modal-body">
+                    {notice && <p role="status" className="mb-6 rounded-lg bg-(--bg-tertiary) px-4 py-3 text-sm">{notice}</p>}
                     <div className="form-row">
                         <SuggestInput label="Company *" required suggestions={companyNames} value={draft.company} onChange={e => changeCompany(e.target.value)} onBlur={matchCase} />
                         <Input label="Role title *" required {...field('role')} />

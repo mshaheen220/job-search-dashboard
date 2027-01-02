@@ -12,6 +12,8 @@ interface JobDetailsProps {
     job: Job;
     /** Used to suggest values. */
     jobs: Job[];
+    /** Shown at the top. */
+    notice?: string;
     onClose: () => void;
     /** Returns false if the job couldn't be saved. */
     onSave: (job: Job) => boolean;
@@ -20,7 +22,7 @@ interface JobDetailsProps {
 
 type TextField = { [K in keyof Job]: Job[K] extends string ? K : never }[keyof Job];
 
-export const JobDetails = ({ job, jobs, onClose, onSave, onViewInterviews }: JobDetailsProps) => {
+export const JobDetails = ({ job, jobs, notice, onClose, onSave, onViewInterviews }: JobDetailsProps) => {
     /** The unsaved copy while editing. */
     const [draft, setDraft] = useState<Job | null>(null);
     const current = draft ?? job;
@@ -56,6 +58,7 @@ export const JobDetails = ({ job, jobs, onClose, onSave, onViewInterviews }: Job
     return (
         <Modal title="Application details" onClose={onClose} maxWidth="700px">
             <div className="modal-body">
+                {notice && <p role="status" className="mb-6 rounded-lg bg-(--bg-tertiary) px-4 py-3 text-sm">{notice}</p>}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
                     {draft ? <button className="btn btn-sm" onClick={save}>Save</button> : <Tooltip text="Edit"><button className="icon-btn" onClick={() => setDraft(job)}><Pencil /></button></Tooltip>}
                 </div>

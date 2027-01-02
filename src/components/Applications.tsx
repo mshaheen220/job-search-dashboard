@@ -1,4 +1,4 @@
-import { Ban, Calendar, Eye, FileText, Pencil, Settings, Sheet, Trash2 } from 'lucide-react';
+import { Ban, Bookmark, Calendar, Eye, FileText, Pencil, Settings, Sheet, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { APP_CONFIG, CLOSE_REASONS, FIT_LEVELS, JOB_STATUSES, MS_PER_DAY, PRIORITIES, PROGRESSIONS, STATUSES } from '../lib/constants';
@@ -88,11 +88,13 @@ interface ApplicationsProps {
     onView: (job: Job) => void;
     onReject: (job: Job) => void;
     onDelete: (job: Job) => void;
+    /** Opens the instructions for the "Save job" bookmark. */
+    onSetUpSaving: () => void;
     onExport: () => void;
     onManageCategories: () => void;
 }
 
-export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd, onEdit, onView, onReject, onDelete, onExport, onManageCategories }: ApplicationsProps) => {
+export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd, onEdit, onView, onReject, onDelete, onSetUpSaving, onExport, onManageCategories }: ApplicationsProps) => {
     const { search, company, sort } = filters;
     const [columns, setColumns] = useState(DEFAULT_COLUMNS);
     const [showColumnSelector, setShowColumnSelector] = useState(false);
@@ -167,7 +169,7 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
         <div>
             <div className="page-header">
                 <div className="page-title-group"><h1 className="page-title">Applications</h1><span className="text-tertiary-sm">{filteredJobs.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'application' : 'applications'}` : `${filteredJobs.length} of ${jobs.length}`}</span></div>
-                <div className="page-controls"><button className="btn btn-secondary" onClick={onExport}><Sheet /> Export CSV</button><button className="btn" onClick={onAdd}>Add application</button></div>
+                <div className="page-controls"><button className="btn btn-secondary max-md:hidden!" onClick={onSetUpSaving}><Bookmark /> Save from LinkedIn</button><button className="btn btn-secondary" onClick={onExport}><Sheet /> Export CSV</button><button className="btn" onClick={onAdd}>Add application</button></div>
             </div>
             <div className="action-bar mt-4">
                 <div className="filters-section" style={{ flex: 1 }}>
