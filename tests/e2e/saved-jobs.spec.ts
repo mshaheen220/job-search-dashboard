@@ -5,8 +5,8 @@ const savedDaysAgo = (days: number) => ({ status: 'Saved', date_applied: null, s
 test('keeps saved jobs separate until they are applied to', async ({ page, account }) => {
     await account.insertJobs([{ company: 'Acme', ...savedDaysAgo(1) }, { company: 'Beta' }, { company: 'Gamma', ...savedDaysAgo(2) }]);
     await open(page, account);
-    await expect(page.locator('.stat-card', { hasText: 'Total applications' }).locator('.stat-value')).toHaveText('1');
-    await expect(page.locator('.stat-card', { hasText: 'Active pipeline' }).first().locator('.stat-value')).toHaveText('1');
+    await expect(page.locator('.metric', { hasText: 'Total applications' }).locator('.metric-value')).toHaveText('1');
+    await expect(page.locator('.metric', { hasText: 'Active pipeline' }).locator('.metric-value')).toHaveText('1');
 
     await goTo(page, 'Applications');
     await expect(row(page, 'Acme')).toContainText(/Saved \d/);
@@ -21,7 +21,7 @@ test('keeps saved jobs separate until they are applied to', async ({ page, accou
     await expect(dialog(page).getByRole('list', { name: 'History' }).getByRole('listitem')).toHaveText([/Saved$/, /Applied$/]);
     await dialog(page).getByRole('button', { name: 'Close' }).click();
     await goTo(page, 'Dashboard');
-    await expect(page.locator('.stat-card', { hasText: 'Total applications' }).locator('.stat-value')).toHaveText('2');
+    await expect(page.locator('.metric', { hasText: 'Total applications' }).locator('.metric-value')).toHaveText('2');
 });
 
 test('asks about jobs saved a week ago', async ({ page, account }) => {

@@ -18,7 +18,9 @@ It's still worth downloading your own copy now and then. Open the **account menu
 
 ## Adding things quickly
 
-The round **+** button in the bottom corner is on every page. Use it to add an application, an interview, or a company.
+The **+ Add** button at the top is on every page. Use it to add an application, an interview, or a company. On phones and narrow windows, it's a round **+** button in the bottom corner instead.
+
+If you click outside a form or press Escape with unsaved changes, you'll be asked before they're dropped. **Cancel** closes the form without asking.
 
 ### Pasting a link
 
@@ -54,8 +56,8 @@ Click **Add application** and fill in at least the company and role. You can als
 - **Progression** shows how far you got: Application, Recruiter Screen, Partial Loop, Full Loop, or Offer. Moving forward earns you some confetti.
 - **Remind me on** sets a date to bring the application back to your attention. Use the **3 days**, **1 week**, and **2 weeks** buttons, or pick a date.
 - **History** in an application's details lists when its status or progression changed. It starts with changes made from version 3.2 on.
-- **Find things** with search, the status, priority, fit level, and date filters, or by clicking a column heading to sort.
-- **Columns** chooses which columns appear.
+- **Find things** with search, the status, category, priority, fit level, and date filters, or by clicking a column heading to sort.
+- **Columns** chooses which columns appear. Your choice is remembered on that device.
 - **Export CSV**, in the account menu, downloads a spreadsheet of all your applications, whatever filters are on. To restore your data later, use a backup instead.
 
 The buttons on each row:
@@ -72,7 +74,7 @@ A colored dot beside the date marks applications that are new (under 36 hours), 
 
 ## Interviews
 
-Interviews belong to an application. Click the round **+** button, then **Interview**, and choose the application. If its status was Applied, it moves to In Progress. You can also edit the application and click **+ Add Round**. Either way, you can enter the type, format, date, length, meeting link or phone number, interviewers, and notes. Afterwards, record how it went. When you're editing an application, save it to keep your changes.
+Interviews belong to an application. Click **+ Add**, then **Interview**, and choose the application. If its status was Applied, it moves to In Progress. You can also edit the application and click **+ Add Round**. Either way, you can enter the type, format, date, length, meeting link or phone number, interviewers, and notes. Afterwards, record how it went. When you're editing an application, save it to keep your changes.
 
 The **Interviews** page shows all rounds, split into Upcoming and Past, and can be filtered by company. Rounds without a date appear under Upcoming as "Date TBD". Today's and tomorrow's interviews are highlighted, and you can join a meeting or call from the card.
 
@@ -106,6 +108,15 @@ Tapped the wrong thing? Click **Undo** in the message that appears for a few sec
 ### Everything else
 
 The dashboard summarizes your search: total applications, callback and interview rates, offers, and this week's activity. Below that are your next five interviews and charts of activity over time, your active pipeline, and why applications closed. The activity chart shows days for **Past 30 days** and months for the longer ranges. Insights point out things like applications that have been waiting 60 days or more.
+
+## On a phone
+
+The phone layout is made for checking where things stand:
+
+- **Dashboard** starts with your upcoming interviews, each with a **Join meeting** button if you saved a link, then what needs attention and your numbers. Tap **Show charts** for the rest.
+- **Applications** and **Companies** are lists. Tap an application for its details, where you can also edit it. Tap **Filters** to narrow a list down.
+
+Choosing columns, deleting, the quick buttons on each row, and changing several companies at once need a wider screen.
 
 ## Restoring a backup
 

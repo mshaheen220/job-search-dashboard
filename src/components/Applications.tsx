@@ -1,14 +1,15 @@
 import { Ban, Calendar, Eye, FileText, Pencil, Send, Settings, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { APP_CONFIG, CLOSE_REASONS, FIT_LEVELS, JOB_STATUSES, MS_PER_DAY, PRIORITIES, PROGRESSIONS, STATUSES } from '../lib/constants';
+import { APP_CONFIG, CLOSE_REASONS, FIT_LEVELS, JOB_STATUSES, MS_PER_DAY, NO_CATEGORY, PRIORITIES, PROGRESSIONS, STATUSES, STORAGE_KEYS } from '../lib/constants';
+import { useIsPhone } from '../hooks/useMediaQuery';
 import { getLastActivity, withClosed, withStatus } from '../lib/attention';
 import { formatDate, parseDate } from '../lib/dates';
 import { compareFitLevels, getFitLevelLabel } from '../lib/labels';
 import { salaryAmount } from '../lib/salary';
 import type { CategoryColors, Job, SortConfig } from '../types';
 import { CategoryList, ExternalLink, Input, PriorityBadge, StatusBadge, Tooltip } from './Common';
-import { MultiSelect, nextSort, SearchBox, sortIcon } from './Table';
+import { FilterRow, ListCard, MultiSelect, nextSort, SearchBox, sortIcon } from './Table';
 
 /** Filters and sorting that are kept while other pages are open. */
 export interface JobFilters {
@@ -36,6 +37,16 @@ const COLUMNS = {
 type ColumnKey = keyof typeof COLUMNS;
 const COLUMN_KEYS = Object.keys(COLUMNS) as ColumnKey[];
 const DEFAULT_COLUMNS: ColumnKey[] = ['company', 'role', 'status', 'categories', 'fitLevel', 'dateApplied', 'progression'];
+
+/** The columns chosen on this device last time. */
+function readColumns(): ColumnKey[] {
+    try {
+        const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.COLUMNS) ?? '');
+        return Array.isArray(saved) ? COLUMN_KEYS.filter(key => saved.includes(key)) : DEFAULT_COLUMNS;
+    } catch {
+        return DEFAULT_COLUMNS;
+    }
+}
 const UNSORTABLE: ColumnKey[] = ['categories', 'notes', 'resumeUrl', 'coverLetterUrl'];
 
 /** Columns whose values have a natural order that isn't alphabetical. */
@@ -43,6 +54,8 @@ const VALUE_ORDER: Partial<Record<ColumnKey, string[]>> = { status: STATUSES, pr
 
 /** When the application was sent, or for a saved job, when it was saved. */
 const shownDate = (job: Job) => job.dateApplied || getLastActivity(job);
+
+const categoriesOf = (job: Job) => (job.categories.length > 0 ? job.categories : [NO_CATEGORY]);
 
 function sortJobs(jobs: Job[], { key, direction }: SortConfig<ColumnKey>): Job[] {
     if (key === 'fitLevel') return [...jobs].sort((a, b) => compareFitLevels(a.fitLevel, b.fitLevel, direction));
@@ -82,6 +95,25 @@ const Pagination = ({ page, totalPages, totalItems, onChange }: { page: number; 
     );
 };
 
+/** Enough to see where things stand. Tapping one shows the rest. */
+const PhoneList = ({ jobs, onView }: { jobs: Job[]; onView: (job: Job) => void }) => (
+    <ul className="flex list-none flex-col gap-3" aria-label="Applications">
+        {jobs.map(job => (
+            <ListCard key={job.id}>
+                <button onClick={() => onView(job)} className="block w-full cursor-pointer border-none bg-transparent text-left text-(--text-primary)">
+                    <span className="flex items-start justify-between gap-3"><strong className="text-base">{job.company}</strong><StatusBadge status={job.status} /></span>
+                    <span className="mt-1 block text-sm">{job.role}</span>
+                    <span className="mt-2 block text-sm text-(--text-secondary)">
+                        {job.dateApplied ? 'Applied' : 'Saved'} {formatDate(shownDate(job))}
+                        {job.progression !== PROGRESSIONS[0] && ` · ${job.progression}`}
+                        {job.closeReason && ` · ${job.closeReason}`}
+                    </span>
+                </button>
+            </ListCard>
+        ))}
+    </ul>
+);
+
 interface ApplicationsProps {
     jobs: Job[];
     filters: JobFilters;
@@ -99,13 +131,21 @@ interface ApplicationsProps {
 
 export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd, onEdit, onView, onReject, onQuickChange, onDelete, onManageCategories }: ApplicationsProps) => {
     const { search, company, sort } = filters;
-    const [columns, setColumns] = useState(DEFAULT_COLUMNS);
+    const isPhone = useIsPhone();
+    const [columns, setColumns] = useState(readColumns);
+    const changeColumns = (next: ColumnKey[]) => {
+        setColumns(next);
+        localStorage.setItem(STORAGE_KEYS.COLUMNS, JSON.stringify(next));
+    };
     const [showColumnSelector, setShowColumnSelector] = useState(false);
     const [showDates, setShowDates] = useState(false);
     const [dates, setDates] = useState({ start: '', end: '' });
     const [statuses, setStatuses] = useState<string[]>([]);
     const [priorities, setPriorities] = useState<string[]>([]);
     const [fitLevels, setFitLevels] = useState<string[]>([]);
+    const [categories, setCategories] = useState<string[]>([]);
+    // Includes chosen ones that are no longer used, so they can be turned off.
+    const categoryOptions = [...new Set([...jobs.flatMap(categoriesOf), ...categories])].sort((a, b) => a.localeCompare(b));
 
     const sortedJobs = useMemo(() => sortJobs(jobs, sort), [jobs, sort]);
     const filteredJobs = useMemo(() => {
@@ -114,22 +154,24 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
             && (job.role.toLowerCase().includes(term) || job.company.toLowerCase().includes(term))
             && (statuses.length === 0 || statuses.includes(job.status))
             && (priorities.length === 0 || priorities.includes(job.priority))
+            && (categories.length === 0 || categoriesOf(job).some(c => categories.includes(c)))
             && (fitLevels.length === 0 || fitLevels.includes(getFitLevelLabel(job.fitLevel)))
             && (!dates.start || job.dateApplied >= dates.start)
             && (!dates.end || job.dateApplied <= dates.end));
-    }, [sortedJobs, search, company, statuses, priorities, fitLevels, dates]);
+    }, [sortedJobs, search, company, statuses, priorities, fitLevels, categories, dates]);
 
-    const activeFilters = [search, company, statuses.length, priorities.length, fitLevels.length, dates.start || dates.end].filter(Boolean).length;
+    const activeFilters = [search, company, statuses.length, priorities.length, fitLevels.length, categories.length, dates.start || dates.end].filter(Boolean).length;
     const clearFilters = () => {
         setFilters({ ...filters, search: '', company: '' });
         setStatuses([]);
         setPriorities([]);
         setFitLevels([]);
+        setCategories([]);
         setDates({ start: '', end: '' });
     };
 
     // Changing the filters starts again at page 1.
-    const filterKey = JSON.stringify([search, company, statuses, priorities, fitLevels, dates]);
+    const filterKey = JSON.stringify([search, company, statuses, priorities, fitLevels, categories, dates]);
     const [lastFilterKey, setLastFilterKey] = useState(filterKey);
     const [chosenPage, setChosenPage] = useState(1);
     if (filterKey !== lastFilterKey) {
@@ -147,10 +189,10 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
     const cells: Record<ColumnKey, (job: Job) => ReactNode> = {
         company: job => <strong>{job.company}</strong>,
         role: job => (
-            <>
+            <div className="flex-center-gap">
                 <button className="icon-btn" title="View" aria-label="View" onClick={() => onView(job)}><Eye /></button>
                 {job.url ? <ExternalLink href={job.url}>{job.role}&nbsp;<span className="link-arrow">↗</span></ExternalLink> : job.role}
-            </>
+            </div>
         ),
         status: job => <StatusBadge status={job.status} />,
         categories: job => <CategoryList categories={job.categories} categoryColors={categoryColors} />,
@@ -166,19 +208,19 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
         resumeUrl: job => (job.resumeUrl ? <ExternalLink href={job.resumeUrl}><FileText />&nbsp;View</ExternalLink> : '-'),
         coverLetterUrl: job => (job.coverLetterUrl ? <ExternalLink href={job.coverLetterUrl}><FileText />&nbsp;View</ExternalLink> : '-'),
     };
-    const cellClass: Partial<Record<ColumnKey, string>> = { role: 'flex-center-gap', notes: 'notes-cell' };
+    const cellClass: Partial<Record<ColumnKey, string>> = { notes: 'notes-cell' };
     const visibleColumns = COLUMN_KEYS.filter(key => columns.includes(key));
 
     return (
         <div>
             <div className="page-header">
                 <div className="page-title-group"><h1 className="page-title">Applications</h1><span className="text-tertiary-sm">{filteredJobs.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'application' : 'applications'}` : `${filteredJobs.length} of ${jobs.length}`}</span></div>
-                <div className="page-controls"><button className="btn" onClick={onAdd}>Add application</button></div>
+                <div className="page-controls">{!isPhone && <button className="btn" onClick={onAdd}>Add application</button>}</div>
             </div>
             <div className="action-bar mt-4">
                 <div className="filters-section" style={{ flex: 1 }}>
-                    <div className="filters-row">
-                        <SearchBox placeholder="Search applications by role or company" value={search} onChange={value => setFilters({ ...filters, search: value })} />
+                    <FilterRow activeCount={activeFilters} onClear={clearFilters}
+                        search={<SearchBox placeholder="Search applications by role or company" value={search} onChange={value => setFilters({ ...filters, search: value })} />}>
                         {company && (
                             <div className="filter-pill">
                                 <span>Company: <strong>{company}</strong></span>
@@ -186,13 +228,13 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
                             </div>
                         )}
                         <MultiSelect allLabel="All statuses" label="Status" options={STATUSES} selected={statuses} onChange={setStatuses} />
+                        <MultiSelect allLabel="All categories" label="Category" options={categoryOptions} selected={categories} onChange={setCategories} />
                         <MultiSelect allLabel="All priorities" label="Priority" options={PRIORITIES} selected={priorities} onChange={setPriorities} />
                         {columns.includes('fitLevel') && <MultiSelect allLabel="All fit levels" label="Fit level" options={[FIT_LEVELS.HIGH, FIT_LEVELS.MEDIUM, FIT_LEVELS.LOW, FIT_LEVELS.UNSET].map(l => l.label)} selected={fitLevels} onChange={setFitLevels} />}
-                        <button className={`advanced-filters-toggle ${showDates ? 'active' : ''}`} aria-expanded={showDates} onClick={() => setShowDates(!showDates)}><Calendar /> Application date {activeFilters > 0 && ` (${activeFilters})`}</button>
-                        {activeFilters > 0 && <button onClick={clearFilters} className="clear-filters-btn">Clear all</button>}
-                    </div>
+                        <button className={`advanced-filters-toggle ${showDates ? 'active' : ''}`} aria-expanded={showDates} onClick={() => setShowDates(!showDates)}><Calendar /> Date applied</button>
+                    </FilterRow>
                 </div>
-                <button className="btn btn-secondary" aria-expanded={showColumnSelector} onClick={() => setShowColumnSelector(!showColumnSelector)}><Settings /> Columns</button>
+                {!isPhone && <button className="btn btn-secondary" aria-expanded={showColumnSelector} onClick={() => setShowColumnSelector(!showColumnSelector)}><Settings /> Columns</button>}
             </div>
             {showDates && (
                 <div className="advanced-filters-panel">
@@ -202,13 +244,13 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
                     </div>
                 </div>
             )}
-            {showColumnSelector && (
+            {showColumnSelector && !isPhone && (
                 <div className="column-selector-panel">
                     <h4 className="panel-title">Visible columns</h4>
                     <div className="grid-columns">
                         {COLUMN_KEYS.map(key => (
                             <label key={key} className="column-selector-item">
-                                <input type="checkbox" className="checkbox-input" checked={columns.includes(key)} onChange={e => setColumns(e.target.checked ? [...columns, key] : columns.filter(c => c !== key))} />
+                                <input type="checkbox" className="checkbox-input" checked={columns.includes(key)} onChange={e => changeColumns(e.target.checked ? [...columns, key] : columns.filter(c => c !== key))} />
                                 <span>{COLUMNS[key]}</span>
                             </label>
                         ))}
@@ -219,7 +261,7 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
                 <div className="empty-state"><div className="empty-state-icon">🔍</div><h3>No applications. Let's change that!</h3><p>Add an application or adjust your filters</p></div>
             ) : (
                 <>
-                    <div className="table-container">
+                    {isPhone ? <PhoneList jobs={pageJobs} onView={onView} /> : <div className="table-container">
                         <table className="table">
                             <thead>
                                 <tr>
@@ -250,7 +292,7 @@ export const Applications = ({ jobs, filters, setFilters, categoryColors, onAdd,
                                 ))}
                             </tbody>
                         </table>
-                    </div>
+                    </div>}
                     {totalPages > 1 && <Pagination page={page} totalPages={totalPages} totalItems={filteredJobs.length} onChange={setChosenPage} />}
                 </>
             )}

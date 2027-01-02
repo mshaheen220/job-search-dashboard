@@ -21,6 +21,8 @@ const isWebAddress = (text: string) => /^https?:\/\/[^\s/]+\.[^\s/]+\/./i.test(t
 
 /** The link to a job, which fills in the rest of the form if the site allows it. */
 export const JobLinkField = ({ value, onChange, jobs, onFound, onViewJob }: JobLinkFieldProps) => {
+    // Ready for pasting, except on a touch screen, where it would bring up the keyboard.
+    const [startsFocused] = useState(() => !value && window.matchMedia('(pointer: fine)').matches);
     const [message, setMessage] = useState('');
     // Only looks up what the person enters, not a link the form opened with or one it tidied up.
     const [entered, setEntered] = useState('');
@@ -55,7 +57,7 @@ export const JobLinkField = ({ value, onChange, jobs, onFound, onViewJob }: JobL
 
     return (
         <div className="mb-6">
-            <div className="[&>.form-group]:mb-2!"><Input label="Job URL" type="url" placeholder="Paste a link to fill in the rest" value={value} onChange={e => { onChange(e.target.value); setEntered(e.target.value); setMessage(''); }} /></div>
+            <div className="[&>.form-group]:mb-2!"><Input label="Job URL" type="url" placeholder="Paste a link to fill in the rest" autoFocus={startsFocused} value={value} onChange={e => { onChange(e.target.value); setEntered(e.target.value); setMessage(''); }} /></div>
             <p role="status" className="text-sm text-(--text-secondary)">
                 {existing ? <>You've already added this job. <button type="button" className="btn-text-action" onClick={() => onViewJob(existing)}>View it</button></>
                     : message || (value ? '' : `Works with ${LOOKUP_SITES}.`)}

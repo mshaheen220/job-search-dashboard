@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { ActivityPoint, ChartSlice } from '../lib/analytics';
 
 const COLORS = ['#6b8aff', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-const FUNNEL_COLORS = ['#6b8aff', '#8b5cf6', '#f59e0b', '#10b981', '#34d399'];
+const FUNNEL_COLORS = ['#6b8aff', '#a78bfa', '#f59e0b', '#10b981', '#34d399'];
 
 export const ChartCard = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="chart-card">
@@ -81,7 +81,7 @@ export const FunnelChart = ({ data }: { data: ChartSlice[] }) => {
                     const color = FUNNEL_COLORS[index % FUNNEL_COLORS.length];
                     return (
                         <div key={stage.label} style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                            <div style={{ width: size, height: size, borderRadius: '50%', backgroundColor: color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontWeight: 700, fontSize: '18px', color: 'white' }}>{percent.toFixed(1)}%</div>
+                            <div style={{ width: size, height: size, borderRadius: '50%', backgroundColor: color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontWeight: 700, fontSize: '18px', color: '#111111' }}>{percent.toFixed(1)}%</div>
                             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                 <div style={{ height: '32px', backgroundColor: color, borderRadius: '4px', width: `${Math.max(percent, 15)}%`, minWidth: '60px' }} />
                                 <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: 'var(--text-tertiary)' }}>

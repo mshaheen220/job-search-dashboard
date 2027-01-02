@@ -6,11 +6,11 @@ import { withStatus } from '../lib/attention';
 import { todayString } from '../lib/dates';
 import { fillIn } from '../lib/fillIn';
 import { getSuggestions } from '../lib/suggestions';
-import type { CategoryColors, Company, Job, JobDraft } from '../types';
+import type { CategoryColors, Company, Interview, Job, JobDraft } from '../types';
 import { CategorySelector, Field, FitLevelSelect, Input, Options, Select } from './Common';
 import { FollowUpField, SalaryField, SuggestInput } from './Fields';
 import { JobLinkField } from './JobLinkField';
-import { InterviewManager } from './InterviewManager';
+import { InterviewManager, withInterview } from './InterviewManager';
 import { Modal } from './Modal';
 
 const newJob = (): JobDraft => ({
@@ -42,6 +42,11 @@ interface JobFormProps {
 export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColors, deletedCategories, suggestedCategory, initialInterviewId, notice, onViewJob, onSave, onClose }: JobFormProps) => {
     const [draft, setDraft] = useState<JobDraft>(() => ({ ...newJob(), ...job }));
     const [newCategoryColors, setNewCategoryColors] = useState<CategoryColors>({});
+    /** An interview round that is still being edited. */
+    const [round, setRound] = useState<Interview | null>(null);
+    const [initial] = useState(() => JSON.stringify(draft));
+    // Details sent by the Save job bookmark aren't stored anywhere yet.
+    const hasChanges = JSON.stringify(draft) !== initial || round !== null || (!job?.id && notice !== undefined);
     const isClosed = draft.status === JOB_STATUSES.CLOSED;
 
     const update = (changes: Partial<JobDraft>) => setDraft(prev => ({ ...prev, ...changes }));
@@ -92,11 +97,11 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         if (!draft.company.trim() || !draft.role.trim()) { alert('Company and Role are required'); return; }
-        onSave({ ...draft, newCategoryColors });
+        onSave({ ...draft, interviews: round ? withInterview(draft.interviews, round) : draft.interviews, newCategoryColors });
     };
 
     return (
-        <Modal title={job?.id ? 'Edit application' : 'Add application'} onClose={onClose}>
+        <Modal title={job?.id ? 'Edit application' : 'Add application'} onClose={onClose} hasChanges={hasChanges}>
             <form onSubmit={handleSubmit}>
                 <div className="modal-body">
                     {notice && <p role="status" className="mb-6 rounded-lg bg-(--bg-tertiary) px-4 py-3 text-sm">{notice}</p>}
@@ -127,7 +132,7 @@ export const JobForm = ({ job, jobs, knownCompanies, allCategories, categoryColo
                         <Select label="Priority" {...field('priority')}><Options values={PRIORITIES} /></Select>
                     </div>
                     <div className="form-row"><FitLevelSelect value={draft.fitLevel} onChange={fitLevel => update({ fitLevel })} /></div>
-                    <InterviewManager interviews={draft.interviews} onChange={interviews => update({ interviews })} initialInterviewId={initialInterviewId} />
+                    <InterviewManager interviews={draft.interviews} onChange={interviews => update({ interviews })} onDraft={setRound} initialInterviewId={initialInterviewId} />
                     {isClosed && (
                         <div className="form-row">
                             <Select label="Close reason *" required {...field('closeReason')}><option value="">Select a reason...</option><Options values={Object.values(CLOSE_REASONS)} /></Select>

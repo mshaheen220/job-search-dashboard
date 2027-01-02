@@ -5,7 +5,7 @@ const oldJobs = (count: number) => Array.from({ length: count }, (_, i) => ({
 }));
 
 test('never writes when loading fails, and retries when saving does', async ({ page, account }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 900, height: 844 });
     await account.insertJobs([{}, {}]);
     let offline = true;
     let writes = 0;
